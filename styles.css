@@ -27,6 +27,34 @@ body { margin:0; min-height:100vh; background:radial-gradient(circle at 25% 15%,
 }
 @keyframes checkOut { to { opacity:0; transform:scale(1.22); filter:blur(8px); } }
 @keyframes slashAcross { to { transform:rotate(-12deg) translateX(110%); } }
+.checkmate-flash { position:fixed; inset:-8%; z-index:320; pointer-events:none; display:grid; place-items:center; align-content:center; overflow:hidden; opacity:0; background:radial-gradient(circle at 50% 46%,#fff7 0 2%,#ffc85755 8%,#17202ef2 43%,#05070ce8 100%); }
+.checkmate-flash.show { animation:checkmateEntrance 2.5s cubic-bezier(.13,.85,.18,1) forwards; }
+.checkmate-flash.out { animation:checkmateExit .4s ease-in forwards; }
+.checkmate-rays { position:absolute; width:130vmax; aspect-ratio:1; opacity:.3; background:repeating-conic-gradient(from 0deg,#fff0 0 7deg,#fff 8deg 9deg,#fff0 10deg 18deg); animation:raysSpin 12s linear infinite; mask-image:radial-gradient(circle,#000 0 5%,transparent 65%); }
+.checkmate-crown { color:#ffd166; font:clamp(70px,10vw,140px)/.7 Georgia,serif; z-index:3; text-shadow:0 0 18px #fff,0 0 55px #ff9d00,0 12px 20px #000a; transform:translateY(35px) scale(.2) rotate(-18deg); }
+.checkmate-flash.show .checkmate-crown { animation:crownCrash 1.1s .15s cubic-bezier(.17,.89,.32,1.35) forwards,crownFloat 1.3s 1.25s ease-in-out infinite alternate; }
+.checkmate-word { position:relative; z-index:4; max-width:95vw; text-align:center; color:#fffaf0; font:900 clamp(58px,11vw,150px)/.78 "Oswald","Impact",sans-serif; letter-spacing:-.035em; transform:scaleX(.15) rotate(-2deg); opacity:0; text-shadow:.045em .045em 0 #17171d,0 0 12px #fff,0 0 70px #ffb000; }
+.checkmate-word::before,.checkmate-word::after { content:attr(data-text); position:absolute; inset:0; opacity:.7; }
+.checkmate-word::before { color:#ff3b30; transform:translate(-13px,5px); clip-path:polygon(0 18%,100% 18%,100% 43%,0 43%); }
+.checkmate-word::after { color:#55dfff; transform:translate(12px,-3px); clip-path:polygon(0 58%,100% 58%,100% 78%,0 78%); }
+.checkmate-flash.show .checkmate-word { animation:wordSlam 1.05s .38s cubic-bezier(.12,.82,.2,1.25) forwards; }
+.checkmate-sub { z-index:5; margin-top:32px; color:#17202e; background:#ffd166; padding:9px 30px; font:900 13px "DM Sans",sans-serif; letter-spacing:.38em; transform:scaleX(0) skewX(-12deg); box-shadow:12px 12px 0 #ff3b30,0 12px 40px #0009; }
+.checkmate-flash.show .checkmate-sub { animation:subReveal .55s .95s cubic-bezier(.17,.89,.32,1.35) forwards; }
+.checkmate-speed { position:absolute; height:4px; width:80%; background:white; box-shadow:0 0 16px #fff,0 0 35px #ffba38; transform:rotate(-18deg) translateX(-130%); }
+.speed-a { top:31%; }.speed-b { top:68%; transform:rotate(14deg) translateX(130%); }
+.checkmate-flash.show .speed-a { animation:speedA .65s .12s ease-out forwards; }
+.checkmate-flash.show .speed-b { animation:speedB .65s .28s ease-out forwards; }
+.checkmate-flash.finale { background:radial-gradient(circle at 50% 46%,#fff 0 2%,#ffc857aa 12%,#17202ee8 48%,#05070ce8 100%); }
+.checkmate-flash.finale .checkmate-word { filter:drop-shadow(0 0 22px #ffd166); }
+@keyframes checkmateEntrance { 0% { opacity:0; transform:scale(1.28); } 8% { opacity:1; } 16% { transform:scale(.93); } 26% { transform:scale(1.03); } 100% { opacity:1; transform:scale(1); } }
+@keyframes checkmateExit { to { opacity:0; transform:scale(1.18); filter:blur(12px); } }
+@keyframes raysSpin { to { transform:rotate(360deg); } }
+@keyframes crownCrash { to { transform:translateY(0) scale(1) rotate(0); } }
+@keyframes crownFloat { to { transform:translateY(-8px) scale(1.06) rotate(4deg); } }
+@keyframes wordSlam { 0% { opacity:0; transform:scaleX(.15) scaleY(1.7) rotate(-2deg); } 55% { opacity:1; transform:scaleX(1.18) scaleY(.82) rotate(1deg); } 72% { transform:scaleX(.94) scaleY(1.08) rotate(-1deg); } 100% { opacity:1; transform:scaleX(1) scaleY(1) rotate(-2deg); } }
+@keyframes subReveal { to { transform:scaleX(1) skewX(-12deg); } }
+@keyframes speedA { to { transform:rotate(-18deg) translateX(130%); } }
+@keyframes speedB { to { transform:rotate(14deg) translateX(-130%); } }
 @media (prefers-reduced-motion:reduce) { .check-flash.show,.check-flash.out,.check-flash.show .check-slash { animation-duration:.01ms; } }
 .points-award { position:absolute; right:32px; top:130px; z-index:80; background:#263746; color:#ffd166; border:2px solid #ffd166; border-radius:999px; padding:12px 18px; font-weight:800; box-shadow:0 12px 35px #17202e55; animation:pointsAward 1.8s ease forwards; }
 @keyframes pointsAward { 0% { transform:translateY(20px) scale(.7); opacity:0; } 18%,70% { transform:translateY(0) scale(1); opacity:1; } 100% { transform:translateY(-24px) scale(.92); opacity:0; } }

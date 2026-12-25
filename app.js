@@ -150,6 +150,22 @@ function showCheckFlash(){
   setTimeout(()=>overlay.classList.add('out'),1050);
   setTimeout(()=>{overlay.remove();checkFlashShown=false;},1450);
 }
+function showCheckmateFlash(winner){
+  const overlay=document.createElement('div');
+  overlay.className='checkmate-flash';
+  overlay.innerHTML=`
+    <div class="checkmate-speed speed-a"></div><div class="checkmate-speed speed-b"></div>
+    <div class="checkmate-rays"></div>
+    <div class="checkmate-crown">♛</div>
+    <div class="checkmate-word" data-text="CHECKMATE">CHECKMATE</div>
+    <div class="checkmate-sub">${winner==='w'?'WHITE':'BLACK'} DOMINATES</div>`;
+  document.body.appendChild(overlay);
+  playWinSound();
+  requestAnimationFrame(()=>overlay.classList.add('show'));
+  setTimeout(()=>overlay.classList.add('finale'),900);
+  setTimeout(()=>overlay.classList.add('out'),2500);
+  setTimeout(()=>overlay.remove(),2900);
+}
 function playWinSound(){
   [392,494,587,784].forEach((f,i)=>tone(f,.38,i<2?'triangle':'sine',.12,i*.12));
 }
@@ -403,9 +419,9 @@ function updateStatus(){
       document.querySelector('.board-wrap')?.classList.add(`winner-effect-${workshopState.equipped}`);
       const wrap=document.querySelector('.board-wrap')?.getBoundingClientRect();
       if(wrap)launchPremiumEffect(wrap.width/2,wrap.height*.72,workshopState.equipped,'win');
+      showCheckmateFlash(winner);
       setTimeout(()=>document.querySelector('.board-wrap')?.classList.remove(`winner-effect-${workshopState.equipped}`),2200);
       setTimeout(()=>document.querySelector('.board-wrap')?.classList.remove('winner-flash'),1800);
-      playWinSound();
     }
   }else{
     messageEl.textContent=check?'Check':'Choose a piece';
