@@ -165,9 +165,17 @@ button { border:0; cursor:pointer; font:700 12px "DM Sans",sans-serif; }
 .text-button { background:transparent; color:#5a7287; margin-top:10px; }
 .auth-message { min-height:20px; color:#9a3d27; font-size:13px; }
 .online-card { width:min(520px,92vw); }
+.online-card h3 { margin:16px 0 8px; }
+.player-search { width:100%; border:1px solid #d5cebf; border-radius:9px; padding:11px 12px; font:600 14px "DM Sans",sans-serif; }
 .players-list { display:grid; gap:8px; max-height:300px; overflow:auto; margin-top:14px; }
 .player-row { display:flex; align-items:center; justify-content:space-between; background:white; border-radius:10px; padding:10px 12px; }
 .player-row button { background:#263746; color:white; border-radius:7px; padding:8px 10px; }
+.social-player { display:flex; align-items:center; justify-content:space-between; gap:10px; background:white; border-radius:10px; padding:10px 12px; }
+.social-actions { display:flex; gap:6px; }
+.social-actions button { background:#263746; color:white; border-radius:7px; padding:8px 9px; }
+.social-actions button:last-child { background:var(--orange); }
+.friends-list { max-height:180px; margin-top:8px; }
+.empty-social { color:#65717d; background:#ece7dc; border-radius:9px; padding:10px; font-size:13px; }
 .status-row { height:58px; display:flex; align-items:center; justify-content:space-between; font-size:13px; }
 .turn-indicator { display:flex; align-items:center; gap:8px; font-weight:700; }
 .turn-indicator i { width:10px; height:10px; border-radius:50%; background:#fff; border:2px solid #17202e; }

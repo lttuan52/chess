@@ -13,12 +13,8 @@ python -m http.server 8765
 
 Then open `http://localhost:8765`.
 
-## Enable Google sign-in
+## Accounts and social features
 
-1. Create an OAuth 2.0 Web application client in Google Cloud Console.
-2. Add the app origin (for example `http://localhost:8765`) to Authorized JavaScript origins.
-3. Paste the client ID into `google-config.js`.
-4. Serve the app over HTTPS or localhost.
-
-Google Identity Services provides sign-in in this mode, but it does not provide a
-cross-device accounts database, player lobby, matchmaking, or game server.
+Accounts, friends, and challenge records use browser local storage. They are available
+in the same browser/profile and do not synchronize across devices. Cross-device accounts,
+player presence, matchmaking, and challenges require a server/database.
