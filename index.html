@@ -113,10 +113,17 @@
   <div id="onlinePanel" class="modal">
     <div class="modal-card online-card">
       <button class="modal-close" id="onlineClose" aria-label="Close">×</button>
+      <div id="onlineProfile" class="online-profile">
+        <div class="online-profile-avatar" aria-hidden="true">?</div>
+        <div>
+          <span class="online-profile-label">Playing as</span>
+          <strong id="onlineProfileName">Guest</strong>
+        </div>
+      </div>
       <p class="eyebrow">ONLINE PLAY</p>
       <h2>Players</h2>
       <input id="playerSearch" class="player-search" type="search" placeholder="Search players by username" autocomplete="off">
-      <div id="onlineStatus" class="auth-message">Players available in this browser/profile</div>
+      <div id="onlineStatus" class="auth-message">Players available on Chess Arcade</div>
       <h3>Notifications <span id="notificationCount" class="notification-count" hidden>0</span></h3>
       <div id="notificationsList" class="notifications-list"></div>
       <h3>Players</h3>
@@ -143,6 +150,7 @@
       <div id="skinsShop" class="skins-shop"></div>
     </div>
   </div>
+  <script src="/socket.io/socket.io.js"></script>
   <script src="app.js"></script>
   <script src="local-auth.js"></script>
   <script src="social.js"></script>

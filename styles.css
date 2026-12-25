@@ -166,6 +166,11 @@ button { border:0; cursor:pointer; font:700 12px "DM Sans",sans-serif; }
 .auth-message { min-height:20px; color:#9a3d27; font-size:13px; }
 .online-card { width:min(520px,92vw); }
 .online-card h3 { margin:16px 0 8px; }
+.online-profile { display:flex; align-items:center; gap:10px; margin:0 32px 18px 0; padding:10px 12px; background:white; border-radius:12px; }
+.online-profile-avatar { width:38px; height:38px; display:grid; place-items:center; border-radius:50%; background:#263746; color:white; font-weight:900; }
+.online-profile div:last-child { display:grid; }
+.online-profile-label { color:#65717d; font-size:11px; }
+#onlineProfileName { font-size:16px; }
 .player-search { width:100%; border:1px solid #d5cebf; border-radius:9px; padding:11px 12px; font:600 14px "DM Sans",sans-serif; }
 .players-list { display:grid; gap:8px; max-height:300px; overflow:auto; margin-top:14px; }
 .player-row { display:flex; align-items:center; justify-content:space-between; background:white; border-radius:10px; padding:10px 12px; }

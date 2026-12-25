@@ -7,160 +7,99 @@
   const notificationCount=document.getElementById('notificationCount');
   const onlineBadge=document.getElementById('onlineNotificationBadge');
   const status=document.getElementById('onlineStatus');
-  const demoPlayers=['KnightFan','ChessWizard','QueenBee','RookStar'];
+  const profileName=document.getElementById('onlineProfileName');
+  const profileAvatar=document.querySelector('.online-profile-avatar');
+  let socket=null;
 
-  function escapeHtml(value){
-    const div=document.createElement('div');div.textContent=value;return div.innerHTML;
-  }
-
-  function currentUser(){
-    try{return JSON.parse(localStorage.getItem('chess-local-user')||'null');}
-    catch{return null;}
-  }
-
-  function accounts(){
-    try{return JSON.parse(localStorage.getItem('chess-local-accounts')||'[]');}
-    catch{return [];}
-  }
-
-  function read(key,fallback){
-    try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback));}
-    catch{return fallback;}
-  }
-
-  function write(key,value){localStorage.setItem(key,JSON.stringify(value));}
-
-  function allPlayers(){
+  function escapeHtml(value){const div=document.createElement('div');div.textContent=value;return div.innerHTML;}
+  function currentUser(){try{return JSON.parse(localStorage.getItem('chess-local-user')||'null');}catch{return null;}}
+  function renderProfile(){
     const user=currentUser();
-    return [...new Set([...accounts().map(account=>account.name),...demoPlayers])].filter(name=>name!==user?.name);
+    const name=user?.name||'Guest';
+    profileName.textContent=name;
+    profileAvatar.textContent=name=== 'Guest'?'?':name.slice(0,1).toUpperCase();
+  }
+  function updateBadge(count){
+    [notificationCount,onlineBadge].forEach(badge=>{badge.textContent=count;badge.hidden=count===0;});
   }
 
-  function friends(){return read('chess-friends',[]);}
-  function outgoingRequests(){return read('chess-outgoing-requests',[]);}
-  function notifications(){
-    const key='chess-demo-notifications';
-    const value=read(key,null);
-    if(value!==null)return value;
-    const seeded=[{id:'seed-1',from:'KnightFan',type:'friend',read:false}];
-    write(key,seeded);
-    return seeded;
+  async function social(){
+    try{return await chessApi('/api/social');}catch(error){status.textContent=error.message;return {friends:[],friendRequests:[],challenges:[],notifications:[]};}
   }
 
-  function saveNotifications(value){write('chess-demo-notifications',value);}
+  async function players(){
+    try{const data=await chessApi(`/api/users?q=${encodeURIComponent(search.value.trim())}`);return data.users;}
+    catch{return[];}
+  }
 
-  function updateBadge(){
-    const count=notifications().filter(item=>!item.read).length;
-    [notificationCount,onlineBadge].forEach(badge=>{
-      badge.textContent=count;
-      badge.hidden=count===0;
+  function playerRow(name,state){
+    const friend=state.friends.includes(name);
+    return `<div class="social-player"><strong>${escapeHtml(name)}</strong><div class="social-actions">
+      <button type="button" data-challenge="${escapeHtml(name)}">Challenge</button>
+      <button type="button" data-friend="${escapeHtml(name)}">${friend?'Unfriend':'Friend'}</button>
+    </div></div>`;
+  }
+
+  async function render(){
+    renderProfile();
+    if(!chessToken()){status.textContent='Sign in to use online play.';return;}
+    const state=await social();
+    const names=await players();
+    const unread=(state.notifications||[]).filter(item=>!item.read).length;
+    updateBadge(unread);
+    notificationsList.innerHTML=(state.friendRequests||[]).length||((state.notifications||[]).some(item=>item.type==='challenge')?
+      '' :'');
+    notificationsList.innerHTML='';
+    for(const request of state.friendRequests||[]){
+      notificationsList.innerHTML+=`<div class="notification-row"><span><strong>${escapeHtml(request.from)}</strong> wants to be your friend</span><div class="notification-actions"><button type="button" data-accept="${escapeHtml(request.from)}">Accept</button><button type="button" data-decline="${escapeHtml(request.from)}">Decline</button></div></div>`;
+    }
+    for(const challenge of state.challenges||[]){
+      notificationsList.innerHTML+=`<div class="notification-row"><span><strong>${escapeHtml(challenge.from)}</strong> challenged you</span><div class="notification-actions"><button type="button" data-accept-challenge="${escapeHtml(challenge.id)}">Accept</button><button type="button" data-decline-challenge="${escapeHtml(challenge.id)}">Decline</button></div></div>`;
+    }
+    if(!notificationsList.innerHTML)notificationsList.innerHTML='<div class="empty-social">No notifications.</div>';
+    playersList.innerHTML=names.length?names.map(name=>playerRow(name,state)).join(''):'<div class="empty-social">No players found.</div>';
+    friendsList.innerHTML=(state.friends||[]).length?(state.friends||[]).map(name=>`<div class="social-player"><strong>${escapeHtml(name)}</strong><div class="social-actions"><button type="button" data-challenge="${escapeHtml(name)}">Challenge</button></div></div>`).join(''):'<div class="empty-social">No friends yet.</div>';
+  }
+
+  function connectSocket(){
+    if(!window.io||!chessToken())return;
+    socket=io({auth:{token:chessToken()}});
+    socket.on('notification',()=>{updateBadge((notificationCount.textContent?Number(notificationCount.textContent):0)+1);render();});
+    socket.on('challenge-response',data=>{
+      if(data.accepted&&data.gameId){
+        socket.emit('game:join',data.gameId);
+        status.textContent='Challenge accepted. Starting game...';
+        window.dispatchEvent(new CustomEvent('chess-set-online',{detail:{gameId:data.gameId,color:'w'}}));
+      }else render();
     });
-  }
-
-  function playerRow(player){
-    const isFriend=friends().some(name=>name.toLowerCase()===player.toLowerCase());
-    const outgoing=outgoingRequests().some(name=>name.toLowerCase()===player.toLowerCase());
-    return `<div class="social-player">
-      <strong>${escapeHtml(player)}</strong>
-      <div class="social-actions">
-        <button type="button" data-challenge="${escapeHtml(player)}">Challenge</button>
-        <button type="button" data-friend="${escapeHtml(player)}">${isFriend?'Unfriend':outgoing?'Request sent':'Friend'}</button>
-      </div>
-    </div>`;
-  }
-
-  function renderNotifications(){
-    const items=notifications();
-    notificationsList.innerHTML=items.length?items.map(item=>`
-      <div class="notification-row ${item.read?'read':''}">
-        <span><strong>${escapeHtml(item.from)}</strong> wants to be your friend</span>
-        ${item.read?'':`<div class="notification-actions">
-          <button type="button" data-accept="${escapeHtml(item.id)}">Accept</button>
-          <button type="button" data-decline="${escapeHtml(item.id)}">Decline</button>
-        </div>`}
-      </div>`).join(''):'<div class="empty-social">No notifications.</div>';
-    updateBadge();
-  }
-
-  function render(){
-    const query=search.value.trim().toLowerCase();
-    const players=allPlayers().filter(name=>name.toLowerCase().includes(query));
-    playersList.innerHTML=players.length?players.map(playerRow).join(''):'<div class="empty-social">No players found.</div>';
-
-    const friendNames=friends();
-    friendsList.innerHTML=friendNames.length?friendNames.map(player=>`
-      <div class="social-player">
-        <strong>${escapeHtml(player)}</strong>
-        <div class="social-actions">
-          <button type="button" data-challenge="${escapeHtml(player)}">Challenge</button>
-          <button type="button" data-friend="${escapeHtml(player)}">Unfriend</button>
-        </div>
-      </div>`).join(''):'<div class="empty-social">No friends yet.</div>';
-    renderNotifications();
+    socket.on('game:move',move=>window.dispatchEvent(new CustomEvent('chess-remote-move',{detail:move.detail||move})));
   }
 
   search.addEventListener('input',render);
-  panel.addEventListener('click',event=>{
+  panel.addEventListener('click',async event=>{
     const accept=event.target.closest('[data-accept]');
-    if(accept){
-      const items=notifications();
-      const item=items.find(entry=>entry.id===accept.dataset.accept);
-      if(item){
-        item.read=true;
-        const list=friends();
-        if(!list.some(name=>name.toLowerCase()===item.from.toLowerCase()))list.push(item.from);
-        write('chess-friends',list);
-        saveNotifications(items);
-        status.textContent=`Accepted ${item.from}.`;
-        render();
-      }
-      return;
-    }
+    if(accept){await chessApi('/api/friends/respond',{method:'POST',body:JSON.stringify({name:accept.dataset.accept,accepted:true})});render();return;}
     const decline=event.target.closest('[data-decline]');
-    if(decline){
-      const items=notifications();
-      const item=items.find(entry=>entry.id===decline.dataset.decline);
-      saveNotifications(items.filter(entry=>entry.id!==decline.dataset.decline));
-      if(item)status.textContent=`Declined ${item.from}.`;
-      render();
-      return;
+    if(decline){await chessApi('/api/friends/respond',{method:'POST',body:JSON.stringify({name:decline.dataset.decline,accepted:false})});render();return;}
+    const acceptChallenge=event.target.closest('[data-accept-challenge]');
+    if(acceptChallenge){
+      const result=await chessApi('/api/challenges/respond',{method:'POST',body:JSON.stringify({id:acceptChallenge.dataset.acceptChallenge,accepted:true})});
+      if(result.gameId){socket?.emit('game:join',result.gameId);window.dispatchEvent(new CustomEvent('chess-set-online',{detail:{gameId:result.gameId,color:'w'}}));}
+      render();return;
     }
-    const challengeButton=event.target.closest('[data-challenge]');
-    if(challengeButton){
-      if(!currentUser()){status.textContent='Sign in to challenge players.';return;}
-      const challenges=read('chess-challenges',[]);
-      challenges.push({from:currentUser().name,to:challengeButton.dataset.challenge,createdAt:Date.now()});
-      write('chess-challenges',challenges.slice(-50));
-      status.textContent=`Local demo challenge recorded for ${challengeButton.dataset.challenge}.`;
-      return;
-    }
-    const friendButton=event.target.closest('[data-friend]');
-    if(friendButton){
-      if(!currentUser()){status.textContent='Sign in to manage friends.';return;}
-      const player=friendButton.dataset.friend;
-      const list=friends();
-      const friendIndex=list.findIndex(name=>name.toLowerCase()===player.toLowerCase());
-      if(friendIndex>=0){
-        list.splice(friendIndex,1);
-        write('chess-friends',list);
-        status.textContent=`Removed ${player} from friends.`;
-      }else{
-        const outgoing=outgoingRequests();
-        if(!outgoing.some(name=>name.toLowerCase()===player.toLowerCase())){
-          outgoing.push(player);
-          write('chess-outgoing-requests',outgoing);
-          status.textContent=`Friend request sent to ${player} (same-browser demo).`;
-        }
-      }
-      render();
-    }
+    const declineChallenge=event.target.closest('[data-decline-challenge]');
+    if(declineChallenge){await chessApi('/api/challenges/respond',{method:'POST',body:JSON.stringify({id:declineChallenge.dataset.declineChallenge,accepted:false})});render();return;}
+    const challenge=event.target.closest('[data-challenge]');
+    if(challenge){await chessApi('/api/challenges',{method:'POST',body:JSON.stringify({name:challenge.dataset.challenge})});status.textContent=`Challenge sent to ${challenge.dataset.challenge}.`;render();return;}
+    const friend=event.target.closest('[data-friend]');
+    if(friend){await chessApi('/api/friends/request',{method:'POST',body:JSON.stringify({name:friend.dataset.friend})});status.textContent=`Friend request sent to ${friend.dataset.friend}.`;render();}
   });
-
-  new MutationObserver(()=>{
-    if(panel.classList.contains('show')){
-      if(!currentUser())status.textContent='Sign in to interact with players.';
-      render();
-    }
-  }).observe(panel,{attributes:true,attributeFilter:['class']});
-
-  render();
+  window.addEventListener('chess-authenticated',()=>{connectSocket();render();});
+  window.addEventListener('chess-local-move',event=>{
+    if(!window.onlineGameId||!socket)return;
+    socket.emit('game:move',window.onlineGameId,{detail:event.detail});
+  });
+  new MutationObserver(()=>{if(panel.classList.contains('show'))render();}).observe(panel,{attributes:true,attributeFilter:['class']});
+  renderProfile();
+  if(chessToken()){connectSocket();render();}
 })();
