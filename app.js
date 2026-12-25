@@ -682,6 +682,8 @@ function showReviewPosition(index){
       badge.textContent=ratingIcon(move.rating);
       badge.title=move.rating;
       badge.setAttribute('aria-label',move.rating);
+      badge.style.display='grid';
+      badge.style.zIndex='30';
       square.appendChild(badge);
     }
   }
