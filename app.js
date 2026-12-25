@@ -137,6 +137,19 @@ function playMoveSound(capture=false,castle=false){
   else{tone(170,.11,'triangle',.08);tone(230,.08,'sine',.055,.035);}
 }
 function playCheckSound(){tone(330,.16,'square',.055);tone(440,.22,'square',.045,.1);}
+let checkFlashShown=false;
+function showCheckFlash(){
+  if(checkFlashShown)return;
+  checkFlashShown=true;
+  const overlay=document.createElement('div');
+  overlay.className='check-flash';
+  overlay.innerHTML='<div class="check-slash"></div><div class="check-word" data-text="CHECK!">CHECK!</div><div class="check-sub">KING UNDER ATTACK</div>';
+  document.body.appendChild(overlay);
+  playCheckSound();
+  setTimeout(()=>overlay.classList.add('show'),10);
+  setTimeout(()=>overlay.classList.add('out'),1050);
+  setTimeout(()=>{overlay.remove();checkFlashShown=false;},1450);
+}
 function playWinSound(){
   [392,494,587,784].forEach((f,i)=>tone(f,.38,i<2?'triangle':'sine',.12,i*.12));
 }
@@ -396,7 +409,8 @@ function updateStatus(){
     }
   }else{
     messageEl.textContent=check?'Check':'Choose a piece';
-    if(check)playCheckSound();
+    if(check){showCheckFlash();}
+    else checkFlashShown=false;
   }
   turnText.textContent=`${turn==='w'?'White':'Black'} to move${check?' — check':''}`;
   turnDot.className=turn==='b'?'black':'';

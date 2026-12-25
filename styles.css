@@ -9,6 +9,25 @@ body { margin:0; min-height:100vh; background:radial-gradient(circle at 25% 15%,
 .topbar > div:first-child { align-self:start; }
 .chess-points-bar { width:max-content; margin:8px 0 -8px auto; display:flex; align-items:center; gap:8px; background:#263746; color:white; border-radius:999px; padding:7px 12px; font-size:12px; }
 .chess-points-bar strong { color:#ffd166; font-size:14px; }
+.check-flash { position:fixed; inset:0; z-index:300; pointer-events:none; display:grid; place-items:center; align-content:center; background:radial-gradient(circle,transparent 8%,#ff3b30aa 55%,#7b0000dc 100%); opacity:0; transform:scale(1.08); overflow:hidden; }
+.check-flash.show { animation:checkImpact 1.05s cubic-bezier(.12,.78,.2,1) forwards; }
+.check-flash.out { animation:checkOut .38s ease-in forwards; }
+.check-word { position:relative; color:#fff5df; font:900 clamp(74px,14vw,180px)/.78 "Oswald","Impact",sans-serif; letter-spacing:.015em; transform:rotate(-4deg) skewX(-7deg); text-shadow:.035em .035em 0 #151820,0 0 18px #fff,0 0 55px #ff3b30; filter:drop-shadow(0 18px 12px #24000099); }
+.check-word::before,.check-word::after { content:attr(data-text); position:absolute; inset:0; opacity:.65; }
+.check-word::before { color:#ff2424; transform:translate(-10px,3px); clip-path:polygon(0 15%,100% 15%,100% 38%,0 38%); }
+.check-word::after { color:#62dfff; transform:translate(9px,-2px); clip-path:polygon(0 62%,100% 62%,100% 82%,0 82%); }
+.check-sub { margin-top:24px; color:white; background:#151820; border-left:8px solid #ff3b30; border-right:8px solid #ff3b30; padding:8px 24px; font:800 13px "DM Sans",sans-serif; letter-spacing:.32em; transform:rotate(-2deg); box-shadow:0 8px 30px #0008; }
+.check-slash { position:absolute; width:130%; height:18px; background:#fff8; box-shadow:0 0 22px #fff,0 0 45px #ff3b30; transform:rotate(-12deg) translateX(-110%); }
+.check-flash.show .check-slash { animation:slashAcross .55s .08s ease-out forwards; }
+@keyframes checkImpact {
+  0% { opacity:0; transform:scale(.55) rotate(2deg); }
+  12% { opacity:1; transform:scale(1.12) rotate(-1deg); }
+  22% { transform:scale(.96) rotate(1deg); }
+  32%,100% { opacity:1; transform:scale(1) rotate(0); }
+}
+@keyframes checkOut { to { opacity:0; transform:scale(1.22); filter:blur(8px); } }
+@keyframes slashAcross { to { transform:rotate(-12deg) translateX(110%); } }
+@media (prefers-reduced-motion:reduce) { .check-flash.show,.check-flash.out,.check-flash.show .check-slash { animation-duration:.01ms; } }
 .points-award { position:absolute; right:32px; top:130px; z-index:80; background:#263746; color:#ffd166; border:2px solid #ffd166; border-radius:999px; padding:12px 18px; font-weight:800; box-shadow:0 12px 35px #17202e55; animation:pointsAward 1.8s ease forwards; }
 @keyframes pointsAward { 0% { transform:translateY(20px) scale(.7); opacity:0; } 18%,70% { transform:translateY(0) scale(1); opacity:1; } 100% { transform:translateY(-24px) scale(.92); opacity:0; } }
 .eyebrow { margin:0 0 3px; letter-spacing:.22em; font-size:.68rem; font-weight:700; color:#7d817f; }
