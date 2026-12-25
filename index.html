@@ -16,6 +16,7 @@
         </div>
         <div class="controls">
           <button id="soundBtn" title="Toggle sound" aria-pressed="true">🔊 Sound</button>
+          <button id="onlineBtn">Online</button>
           <select id="modeSelect" aria-label="Game mode">
             <option value="local">Two players</option>
             <option value="bot">Vs bot</option>
@@ -66,6 +67,33 @@
       </div>
     </aside>
   </main>
+  <div id="authModal" class="modal">
+    <div class="modal-card">
+      <button class="modal-close" id="authClose" aria-label="Close">×</button>
+      <p class="eyebrow">CHECKMATE ARCADE</p>
+      <h2 id="authTitle">Sign in</h2>
+      <form id="authForm">
+        <input id="authEmail" type="email" placeholder="Email" required>
+        <input id="authPassword" type="password" placeholder="Password (8+ characters)" minlength="8" required>
+        <input id="authUsername" placeholder="Username" minlength="3">
+        <button type="submit" id="authSubmit">Sign in</button>
+      </form>
+      <p id="authMessage" class="auth-message"></p>
+      <button id="authSwitch" class="text-button">Create an account</button>
+    </div>
+  </div>
+  <div id="onlinePanel" class="modal">
+    <div class="modal-card online-card">
+      <button class="modal-close" id="onlineClose" aria-label="Close">×</button>
+      <p class="eyebrow">ONLINE PLAY</p>
+      <h2>Players</h2>
+      <div id="onlineStatus" class="auth-message">Configure Supabase to connect.</div>
+      <button id="randomMatchBtn" class="primary-button">Find random opponent</button>
+      <div id="playersList" class="players-list"></div>
+    </div>
+  </div>
+  <script src="supabase-config.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="online.js"></script>
 </body>
 </html>

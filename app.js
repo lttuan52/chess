@@ -10,6 +10,7 @@ const messageEl=document.getElementById('gameMessage');
 
 let board,turn,selected,legalMoves,history,enPassant,gameOver,mode='local',botSide='b';
 let soundEnabled=true,audioContext=null;
+let suppressMoveEvent=false;
 
 function ensureAudio(){
   if(!audioContext)audioContext=new (window.AudioContext||window.webkitAudioContext)();
@@ -82,6 +83,7 @@ function render(initial=false){
 
 function onSquare(e){
   if(gameOver||(mode==='bot'&&turn===botSide))return;
+  if(mode==='online'&&turn!==window.onlineColor)return;
   const square=e.currentTarget,r=+square.dataset.r,c=+square.dataset.c,p=board[r][c];
   if(selected){
     const move=legalMoves.find(m=>m.r===r&&m.c===c);
@@ -131,6 +133,9 @@ function makeMove(fr,fc,tr,tc,move){
     captureEffect(move.enPassant?fr:tr,move.enPassant?tc:tc);
   }
   playMoveSound(Boolean(captured),Boolean(move.castle));
+  if(!suppressMoveEvent&&mode==='online'){
+    window.dispatchEvent(new CustomEvent('chess-local-move',{detail:{fr,fc,tr,tc,move}}));
+  }
   selected=null;legalMoves=[];
   setTimeout(()=>{
     render();
@@ -389,4 +394,17 @@ document.getElementById('undoBtn').onclick=()=>{
 
 const modeSelect=document.getElementById('modeSelect');
 modeSelect?.addEventListener('change',()=>{mode=modeSelect.value;reset();});
+
+window.addEventListener('chess-set-online',()=>{
+  mode='online';selected=null;legalMoves=[];render();updateStatus();
+});
+window.addEventListener('chess-set-local',()=>{
+  mode='local';render();updateStatus();
+});
+window.addEventListener('chess-remote-move',e=>{
+  if(gameOver)return;
+  suppressMoveEvent=true;
+  makeMove(e.detail.fr,e.detail.fc,e.detail.tr,e.detail.tc,e.detail.move||{});
+  suppressMoveEvent=false;
+});
 reset();

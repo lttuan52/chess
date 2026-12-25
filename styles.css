@@ -14,6 +14,20 @@ button { border:0; cursor:pointer; font:700 12px "DM Sans",sans-serif; }
 .controls select { border:1px solid #ded9cf; border-radius:9px; background:white; color:#555; padding:9px 8px; font:700 12px "DM Sans",sans-serif; }
 .controls button { background:white; border:1px solid #ded9cf; border-radius:9px; padding:10px 12px; color:#555; }
 .controls button:hover { transform:translateY(-1px); }
+.modal { position:fixed; inset:0; z-index:100; display:grid; place-items:center; background:#17202e99; backdrop-filter:blur(8px); opacity:0; pointer-events:none; transition:.25s; }
+.modal.show { opacity:1; pointer-events:auto; }
+.modal-card { position:relative; width:min(420px,90vw); background:var(--cream); border-radius:18px; padding:32px; box-shadow:0 24px 70px #0007; }
+.modal-card h2 { margin:5px 0 20px; font:600 28px "Oswald",sans-serif; }
+.modal-close { position:absolute; right:14px; top:10px; background:transparent; font-size:26px; color:#555; }
+#authForm { display:grid; gap:10px; }
+#authForm input { border:1px solid #d5cebf; border-radius:9px; padding:12px; font:600 14px "DM Sans",sans-serif; }
+#authForm button,.primary-button { background:var(--orange); color:white; border-radius:9px; padding:12px; font-weight:800; }
+.text-button { background:transparent; color:#5a7287; margin-top:10px; }
+.auth-message { min-height:20px; color:#9a3d27; font-size:13px; }
+.online-card { width:min(520px,92vw); }
+.players-list { display:grid; gap:8px; max-height:300px; overflow:auto; margin-top:14px; }
+.player-row { display:flex; align-items:center; justify-content:space-between; background:white; border-radius:10px; padding:10px 12px; }
+.player-row button { background:#263746; color:white; border-radius:7px; padding:8px 10px; }
 .status-row { height:58px; display:flex; align-items:center; justify-content:space-between; font-size:13px; }
 .turn-indicator { display:flex; align-items:center; gap:8px; font-weight:700; }
 .turn-indicator i { width:10px; height:10px; border-radius:50%; background:#fff; border:2px solid #17202e; }
