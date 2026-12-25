@@ -584,7 +584,7 @@ function awardBotWin(){
 
 function addHistory(fr,fc,tr,tc,p,captured){
   const files='abcdefgh',notation=`${p.piece==='p'?'':p.piece.toUpperCase()}${captured?'x':''}${files[tc]}${8-tr}`;
-  reviewMoves.push({notation,fr,fc,tr,tc,captured:!!captured,piece:p.piece,rating:rateMove(captured,pieceSafe(p),tr,fr)});
+  reviewMoves.push({notation,fr,fc,tr,tc,captured:!!captured,piece:p.piece,rating:rateMove(fr,fc,tr,tc,p,captured)});
   const movesEl=document.getElementById('moves'),move=document.createElement('div');
   move.className='move';move.textContent=notation;
   if(history.length%2===1){
@@ -598,17 +598,42 @@ function snapshotPosition(){
   reviewPositions.push(clone(board));
 }
 
-function pieceSafe(p){return p?.piece==='q'||p?.piece==='r'||p?.piece==='b'||p?.piece==='n';}
-function rateMove(captured,safePiece,toRow,fromRow){
-  const roll=Math.random();
-  if(captured&&safePiece&&roll>.72)return 'Brilliant!!';
-  if(captured&&roll>.38)return 'Great';
-  if(!captured&&roll>.94)return 'Best';
-  if(roll>.84)return 'Good';
-  if(roll>.97)return 'Mistake';
-  if(roll>.995)return 'Blunder';
-  if(fromRow===toRow)return 'Inaccuracy';
-  return roll>.58?'Good':'Book';
+const REVIEW_VALUES={p:100,n:320,b:330,r:500,q:900,k:20000};
+function materialScore(b,type){
+  let score=0;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const piece=b[r]?.[c];if(!piece)continue;
+    const sign=piece.type===type?1:-1;
+    score+=sign*(REVIEW_VALUES[piece.piece]||0);
+  }
+  return score;
+}
+function rateMove(fr,fc,tr,tc,moving,captured){
+  const before=history[history.length-1]?.board;
+  if(!before||!moving)return 'Good';
+  const side=moving.type;
+  const beforeScore=materialScore(before,side);
+  const afterScore=materialScore(board,side);
+  const materialDelta=afterScore-beforeScore;
+  const opposing=enemy(side);
+  const givesCheck=inCheck(board,opposing);
+  const isMate=givesCheck&&allMoves(opposing).length===0;
+  const destinationAttacked=attacked(board,tr,tc,opposing);
+  const centerDistance=Math.abs(tr-3.5)+Math.abs(tc-3.5);
+
+  if(isMate)return 'Brilliant!!';
+  if(materialDelta>=650&&captured)return 'Brilliant!!';
+  if(materialDelta>=300)return 'Great';
+  if(destinationAttacked&&materialDelta<=-300)return 'Blunder';
+  if(destinationAttacked&&materialDelta<=-150)return 'Mistake';
+  if(givesCheck)return materialDelta>=0?'Best':'Inaccuracy';
+  if(materialDelta<=-300)return 'Blunder';
+  if(materialDelta<=-150)return 'Mistake';
+  if(materialDelta<=-50)return 'Inaccuracy';
+  if(centerDistance<=2.5&&(fr===1||fr===6||moving.piece==='n'||moving.piece==='b'))return 'Best';
+  if(captured&&materialDelta>0)return 'Great';
+  if(materialDelta>=100)return 'Good';
+  return 'Book';
 }
 
 function openReview(){
