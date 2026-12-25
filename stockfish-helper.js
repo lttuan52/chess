@@ -8,9 +8,14 @@
   const stockfishStatus=document.getElementById('stockfishStatus');
   const blackout=document.getElementById('mascotBlackout');
   let wrongAttempts=0;
-  let unlocked=false;
+  let unlocked=localStorage.getItem('stone-oracle-unlocked')==='true';
   let engine=null;
   let enabled=false;
+
+  if(unlocked){
+    stockfishToggle.disabled=false;
+    mascotSpeech.textContent='The ancient gears awaken. Stockfish may now be enabled.';
+  }
 
   mascotToggle.onclick=()=>{
     const open=mascotPanel.hidden;
@@ -23,9 +28,11 @@
     if(codeInput.value.trim().toUpperCase()=== 'JUSTINISTHEBESTCHESSPLAYERLOL'){
       unlocked=true;
       wrongAttempts=0;
+      localStorage.setItem('stone-oracle-unlocked','true');
       mascotSpeech.textContent='The ancient gears awaken. Stockfish may now be enabled.';
       stockfishToggle.disabled=false;
       codeInput.value='';
+      createStockfishButton();
       vanishOracle();
       return;
     }
@@ -149,6 +156,12 @@
     button.textContent='Enable Stockfish arrows';
     button.onclick=toggleStockfish;
     document.body.appendChild(button);
+  }
+
+  if(unlocked){
+    mascotPanel.hidden=true;
+    mascotToggle.hidden=true;
+    createStockfishButton();
   }
 
   document.addEventListener('click',()=>{if(enabled)setTimeout(requestSuggestion,350);});
