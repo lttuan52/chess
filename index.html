@@ -16,6 +16,7 @@
         </div>
         <div class="controls">
           <button id="soundBtn" title="Toggle sound" aria-pressed="true">🔊 Sound</button>
+          <button id="workshopBtn">Effects Workshop</button>
           <button id="onlineBtn">Online</button>
           <select id="modeSelect" aria-label="Game mode">
             <option value="local">Two players</option>
@@ -83,6 +84,15 @@
       <p class="eyebrow">ONLINE PLAY</p>
       <h2>Players</h2>
       <div id="onlineStatus" class="auth-message">Google sign-in is available, but Google Identity Services alone cannot provide a cross-device player lobby or game server.</div>
+    </div>
+  </div>
+  <div id="workshopPanel" class="modal">
+    <div class="modal-card workshop-card">
+      <button class="modal-close" id="workshopClose" aria-label="Close">×</button>
+      <p class="eyebrow">CHECKMATE ARCADE</p>
+      <h2>Effects Workshop</h2>
+      <div class="workshop-balance">Demo shards: <strong id="shardBalance">120</strong></div>
+      <div id="effectsShop" class="effects-shop"></div>
     </div>
   </div>
   <script src="google-config.js"></script>

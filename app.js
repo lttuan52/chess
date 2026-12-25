@@ -12,6 +12,25 @@ let board,turn,selected,legalMoves,history,enPassant,gameOver,mode='local',botSi
 let soundEnabled=true,audioContext=null,audioUnlocked=false;
 let suppressMoveEvent=false;
 
+const EFFECTS=[
+  {id:'classic',name:'Classic Impact',price:0,icon:'✦',preview:'',description:'Clean rings and sparks.'},
+  {id:'rainbow',name:'Rainbow Burst',price:40,icon:'🌈',preview:'rainbow',description:'Prismatic capture bursts and rainbow victory glow.'},
+  {id:'lightning',name:'Lightning Storm',price:65,icon:'ϟ',preview:'lightning',description:'Electric arcs and a thunderous win flash.'},
+  {id:'fire',name:'Inferno',price:55,icon:'🔥',preview:'fire',description:'Blazing embers and molten victory effects.'},
+  {id:'cosmic',name:'Cosmic Nova',price:80,icon:'✦',preview:'cosmic',description:'Starlight explosions and an astral checkmate.'},
+  {id:'ice',name:'Frost Pulse',price:50,icon:'❄',preview:'ice',description:'Crystalline shards and an icy crown.'},
+  {id:'nature',name:'Wild Growth',price:45,icon:'🌿',preview:'nature',description:'Leaves, vines, and emerald victory aura.'}
+];
+const workshopState=JSON.parse(localStorage.getItem('effects-workshop')||'{"balance":120,"owned":["classic"],"equipped":"classic"}');
+function saveWorkshop(){localStorage.setItem('effects-workshop',JSON.stringify(workshopState));}
+
+function workshopEffectEffect(){ 
+  const square=document.querySelector('.square.capture-flash');
+  if(!square)return;
+  square.classList.add(`effect-${workshopState.equipped}`);
+  setTimeout(()=>square.classList.remove(`effect-${workshopState.equipped}`),900);
+}
+
 function ensureAudio(){
   if(!audioContext){
     const AudioContextClass=window.AudioContext||window.webkitAudioContext;
@@ -246,6 +265,9 @@ function isLegal(fr,fc,m){
 function captureEffect(r,c){
   const square=boardEl.querySelector(`[data-r="${r}"][data-c="${c}"]`);
   square?.classList.add('capture-flash');
+  square?.classList.add(`effect-${workshopState.equipped}`);
+  workshopEffectEffect();
+  setTimeout(()=>square?.classList.remove(`effect-${workshopState.equipped}`),900);
   setTimeout(()=>square?.classList.remove('capture-flash'),650);
   document.querySelector('.board-wrap')?.classList.add('board-impact');
   setTimeout(()=>document.querySelector('.board-wrap')?.classList.remove('board-impact'),420);
@@ -283,6 +305,8 @@ function updateStatus(){
       document.getElementById('winnerText').textContent=`${winner==='w'?'White':'Black'} wins`;
       document.getElementById('winOverlay').classList.add('show');
       document.querySelector('.board-wrap')?.classList.add('winner-flash');
+      document.querySelector('.board-wrap')?.classList.add(`winner-effect-${workshopState.equipped}`);
+      setTimeout(()=>document.querySelector('.board-wrap')?.classList.remove(`winner-effect-${workshopState.equipped}`),2200);
       setTimeout(()=>document.querySelector('.board-wrap')?.classList.remove('winner-flash'),1800);
       playWinSound();
     }
@@ -387,6 +411,31 @@ function botMove(){
 
 document.getElementById('resetBtn').onclick=reset;
 document.getElementById('playAgainBtn').onclick=reset;
+const workshopPanel=document.getElementById('workshopPanel');
+document.getElementById('workshopBtn').onclick=()=>{workshopPanel.classList.add('show');renderWorkshop();};
+document.getElementById('workshopClose').onclick=()=>workshopPanel.classList.remove('show');
+function renderWorkshop(){
+  document.getElementById('shardBalance').textContent=workshopState.balance;
+  const shop=document.getElementById('effectsShop');shop.innerHTML='';
+  EFFECTS.forEach(effect=>{
+    const owned=workshopState.owned.includes(effect.id);
+    const card=document.createElement('div');
+    card.className=`effect-card${workshopState.equipped===effect.id?' selected':''}`;
+    card.innerHTML=`<div class="effect-preview ${effect.preview}">${effect.icon}</div><h3>${effect.name}</h3><p>${effect.description}</p>`;
+    const button=document.createElement('button');
+    if(workshopState.equipped===effect.id){button.textContent='Equipped';button.className='equip';}
+    else if(owned){button.textContent='Equip';button.onclick=()=>{workshopState.equipped=effect.id;saveWorkshop();renderWorkshop();};}
+    else{button.textContent=`Buy · ${effect.price} shards`;button.onclick=()=>buyEffect(effect);}
+    card.appendChild(button);shop.appendChild(card);
+  });
+}
+function buyEffect(effect){
+  if(workshopState.balance<effect.price){
+    document.getElementById('shardBalance').textContent=`${workshopState.balance} — not enough shards`;
+    return;
+  }
+  workshopState.balance-=effect.price;workshopState.owned.push(effect.id);workshopState.equipped=effect.id;saveWorkshop();renderWorkshop();
+}
 document.getElementById('soundBtn').onclick=e=>{
   unlockAudio();
   soundEnabled=!soundEnabled;
