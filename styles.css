@@ -3,10 +3,10 @@
 :root { --ink:#17202e; --cream:#f7f2e8; --orange:#ff6b35; --light:#e8dcc5; --dark:#7891a8; }
 * { box-sizing:border-box; }
 body { margin:0; min-height:100vh; background:radial-gradient(circle at 25% 15%,#f3f0e7 0,#dfe4e4 48%,#cad5d8 100%); color:var(--ink); font-family:"DM Sans",sans-serif; display:grid; place-items:center; }
-.stone-mascot { position:fixed; left:6px; bottom:6px; z-index:500; width:20px; opacity:.18; }
-.mascot-toggle { width:20px; height:20px; overflow:hidden; display:block; border:1px solid #263746; border-radius:4px; background:#817660; color:transparent; padding:0; box-shadow:none; }
-.mascot-toggle:hover,.mascot-toggle:focus-visible { opacity:1; }
-.mascot-avatar { width:18px; height:18px; display:grid; place-items:center; border:0; border-radius:3px; background:transparent; color:#ddd2b9; font-size:14px; box-shadow:none; }
+.stone-mascot { position:fixed; left:6px; bottom:6px; z-index:500; width:28px; opacity:.38; transition:opacity .2s,transform .2s; }
+.mascot-toggle { width:28px; height:28px; overflow:hidden; display:grid; place-items:center; border:1px solid #263746; border-radius:5px; background:#817660; color:transparent; padding:0; box-shadow:0 2px 8px #17202e55; }
+.mascot-toggle:hover,.mascot-toggle:focus-visible { opacity:1; transform:scale(1.12); }
+.mascot-avatar { width:26px; height:26px; display:grid; place-items:center; border:0; border-radius:3px; background:transparent; color:#ddd2b9; font-size:20px; box-shadow:none; }
 .mascot-toggle > span:last-child { display:none; }
 .mascot-panel { position:absolute; left:0; bottom:24px; width:min(310px,calc(100vw - 36px)); background:#cfc3a7; border:3px solid #263746; border-radius:14px; padding:12px; box-shadow:0 12px 30px #17202e55; opacity:1; }
 .mascot-panel[hidden] { display:none; }
