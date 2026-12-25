@@ -9,32 +9,42 @@ const turnDot=document.getElementById('turnDot');
 const messageEl=document.getElementById('gameMessage');
 
 let board,turn,selected,legalMoves,history,enPassant,gameOver,mode='local',botSide='b';
-let soundEnabled=true,audioContext=null;
+let soundEnabled=true,audioContext=null,audioUnlocked=false;
 let suppressMoveEvent=false;
 
 function ensureAudio(){
-  if(!audioContext)audioContext=new (window.AudioContext||window.webkitAudioContext)();
+  if(!audioContext){
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)return null;
+    audioContext=new AudioContextClass();
+  }
   if(audioContext.state==='suspended')audioContext.resume();
   return audioContext;
 }
-function tone(frequency,duration,type='sine',volume=.035,delay=0){
+function unlockAudio(){
+  const ctx=ensureAudio();
+  if(ctx&&ctx.state==='running')audioUnlocked=true;
+}
+function tone(frequency,duration,type='sine',volume=.08,delay=0){
   if(!soundEnabled)return;
-  const ctx=ensureAudio(),start=ctx.currentTime+delay;
+  const ctx=ensureAudio();
+  if(!ctx)return;
+  const start=ctx.currentTime+delay;
   const osc=ctx.createOscillator(),gain=ctx.createGain();
   osc.type=type;osc.frequency.setValueAtTime(frequency,start);
   gain.gain.setValueAtTime(.0001,start);
-  gain.gain.exponentialRampToValueAtTime(volume,start+.012);
+  gain.gain.exponentialRampToValueAtTime(volume,start+.008);
   gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
   osc.connect(gain).connect(ctx.destination);osc.start(start);osc.stop(start+duration+.03);
 }
 function playMoveSound(capture=false,castle=false){
-  if(capture){tone(110,.12,'triangle',.055);tone(55,.18,'sine',.045,.05);}
-  else if(castle){tone(190,.09,'triangle',.04);tone(285,.12,'triangle',.035,.08);}
-  else{tone(170,.075,'triangle',.028);tone(230,.055,'sine',.018,.035);}
+  if(capture){tone(110,.16,'triangle',.16);tone(55,.22,'sine',.12,.05);}
+  else if(castle){tone(190,.12,'triangle',.11);tone(285,.16,'triangle',.09,.08);}
+  else{tone(170,.11,'triangle',.08);tone(230,.08,'sine',.055,.035);}
 }
-function playCheckSound(){tone(330,.12,'square',.018);tone(440,.18,'square',.014,.1);}
+function playCheckSound(){tone(330,.16,'square',.055);tone(440,.22,'square',.045,.1);}
 function playWinSound(){
-  [392,494,587,784].forEach((f,i)=>tone(f,.32,i<2?'triangle':'sine',.045,i*.12));
+  [392,494,587,784].forEach((f,i)=>tone(f,.38,i<2?'triangle':'sine',.12,i*.12));
 }
 
 function makeBoard(){
@@ -378,11 +388,14 @@ function botMove(){
 document.getElementById('resetBtn').onclick=reset;
 document.getElementById('playAgainBtn').onclick=reset;
 document.getElementById('soundBtn').onclick=e=>{
+  unlockAudio();
   soundEnabled=!soundEnabled;
   e.currentTarget.textContent=soundEnabled?'🔊 Sound':'🔇 Muted';
   e.currentTarget.setAttribute('aria-pressed',String(soundEnabled));
-  if(soundEnabled){ensureAudio();tone(300,.08,'sine',.025);}
+  if(soundEnabled){ensureAudio();tone(523,.18,'triangle',.14);tone(784,.28,'sine',.12,.12);}
 };
+document.addEventListener('pointerdown',unlockAudio,{once:true});
+window.addEventListener('keydown',unlockAudio,{once:true});
 document.getElementById('undoBtn').onclick=()=>{
   if(!history.length)return;
   let count=mode==='bot'?2:1;
