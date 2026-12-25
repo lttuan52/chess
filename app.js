@@ -12,6 +12,7 @@ let board,turn,selected,legalMoves,history,enPassant,gameOver,mode='local',botSi
 let soundEnabled=true,audioContext=null,audioUnlocked=false;
 let suppressMoveEvent=false;
 const reviewMoves=[];
+let reviewIndex=-1,reviewPositions=[],reviewFlipped=false,liveBoardSnapshot=null;
 
 const EFFECTS=[
   {id:'classic',name:'Classic Impact',price:0,icon:'✦',preview:'',description:'Clean rings and sparks.'},
@@ -203,6 +204,8 @@ const enemy=t=>t==='w'?'b':'w';
 function reset(){
   board=makeBoard(); turn='w'; selected=null; legalMoves=[]; history=[]; enPassant=null; gameOver=false;
   reviewMoves.length=0;
+  reviewPositions=[];
+  reviewIndex=-1;
   botWinRewarded=false;
   document.getElementById('moves').innerHTML='';
   document.getElementById('winOverlay').classList.remove('show');
@@ -210,6 +213,8 @@ function reset(){
   updateStatus();
   updateChessPoints();
   applySkin();
+  reviewPositions=[clone(board)];
+  liveBoardSnapshot=clone(board);
 }
 
 function applySkin(){
@@ -282,6 +287,8 @@ function makeMove(fr,fc,tr,tc,move){
   enPassant=null;
   if(moving.piece==='p'&&Math.abs(tr-fr)==2)enPassant={r:(tr+fr)/2,c:fc,pawnRow:tr};
   if(moving.piece==='p'&&(tr===0||tr===7))moving.piece='q';
+  reviewPositions.push(clone(board));
+  liveBoardSnapshot=clone(board);
 
   if(captured){
     const capturedEl=(move.enPassant
@@ -486,6 +493,10 @@ function addHistory(fr,fc,tr,tc,p,captured){
   movesEl.scrollTop=movesEl.scrollHeight;
 }
 
+function snapshotPosition(){
+  reviewPositions.push(clone(board));
+}
+
 function pieceSafe(p){return p?.piece==='q'||p?.piece==='r'||p?.piece==='b'||p?.piece==='n';}
 function rateMove(captured,safePiece,toRow,fromRow){
   const roll=Math.random();
@@ -501,11 +512,47 @@ function rateMove(captured,safePiece,toRow,fromRow){
 
 function openReview(){
   if(!reviewMoves.length){reviewMoves.push({notation:'Game has no moves',rating:'Good'});}
+  if(!reviewPositions.length)buildReviewPositions();
+  reviewIndex=reviewPositions.length-1;
   const panel=document.getElementById('reviewPanel');
   panel.classList.add('show');panel.setAttribute('aria-hidden','false');
-  renderReview();
+  renderReview();showReviewPosition(reviewIndex);
 }
-function closeReview(){const panel=document.getElementById('reviewPanel');panel.classList.remove('show');panel.setAttribute('aria-hidden','true');}
+function closeReview(){
+  const panel=document.getElementById('reviewPanel');
+  panel.classList.remove('show');panel.setAttribute('aria-hidden','true');
+  if(liveBoardSnapshot){board=clone(liveBoardSnapshot);render(true);}
+  reviewFlipped=false;
+  const boardEl=document.getElementById('board');if(boardEl)boardEl.style.transform='';
+}
+function buildReviewPositions(){
+  const start=makeBoard();
+  reviewPositions=[clone(start)];
+  let replay=clone(start);
+  reviewMoves.forEach(move=>{
+    if(move.fr===undefined)return;
+    const p=replay[move.fr]?.[move.fc];
+    if(!p)return;
+    replay[move.tr][move.tc]=p;replay[move.fr][move.fc]=null;
+    reviewPositions.push(clone(replay));
+  });
+}
+function showReviewPosition(index){
+  if(!reviewPositions.length)return;
+  reviewIndex=Math.max(0,Math.min(index,reviewPositions.length-1));
+  board=clone(reviewPositions[reviewIndex]);
+  render(true);
+  const pos=document.getElementById('reviewPosition');
+  pos.textContent=reviewIndex===0?'Starting position':`Position after move ${reviewIndex}: ${reviewMoves[reviewIndex-1]?.notation||''}`;
+  document.querySelectorAll('.review-row').forEach((row,i)=>row.classList.toggle('active',i===reviewIndex-1));
+  if(reviewIndex>0)document.querySelectorAll('.review-row')[reviewIndex-1]?.scrollIntoView({block:'nearest'});
+  applyReviewFlip();
+}
+function applyReviewFlip(){
+  const boardEl=document.getElementById('board');
+  boardEl.style.transform=reviewFlipped?'rotate(180deg)':'';
+  boardEl.querySelectorAll('.square,.piece').forEach(el=>el.style.transform=reviewFlipped?'rotate(180deg)':'');
+}
 function ratingClass(rating){
   const key=rating.toLowerCase().replace(/[!]/g,'');
   if(key==='brilliant')return'rating-brilliant';
@@ -528,6 +575,7 @@ function renderReview(){
     const row=document.createElement('div');
     row.className=`review-row ${ratingClass(rating)}`;
     row.innerHTML=`<span class="ply-num">${i+1}</span><span class="move-name">${move.notation}</span><span class="review-rating">${rating}</span>`;
+    row.onclick=()=>showReviewPosition(i+1);
     list.appendChild(row);
   });
   document.getElementById('reviewAccuracy').textContent=reviewMoves.length?`${Math.round(score/reviewMoves.length)}%`:'0%';
@@ -536,6 +584,18 @@ function renderReview(){
 }
 document.getElementById('reviewBtn').onclick=openReview;
 document.getElementById('reviewClose').onclick=closeReview;
+document.getElementById('reviewStart').onclick=()=>showReviewPosition(0);
+document.getElementById('reviewPrev').onclick=()=>showReviewPosition(reviewIndex-1);
+document.getElementById('reviewNext').onclick=()=>showReviewPosition(reviewIndex+1);
+document.getElementById('reviewEnd').onclick=()=>showReviewPosition(reviewPositions.length-1);
+document.getElementById('reviewFlip').onclick=()=>{reviewFlipped=!reviewFlipped;applyReviewFlip();};
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('reviewPanel')?.classList.contains('show'))return;
+  if(e.key==='ArrowLeft')showReviewPosition(reviewIndex-1);
+  if(e.key==='ArrowRight')showReviewPosition(reviewIndex+1);
+  if(e.key==='Home')showReviewPosition(0);
+  if(e.key==='End')showReviewPosition(reviewPositions.length-1);
+});
 
 const PIECE_VALUE={p:100,n:320,b:330,r:500,q:900,k:20000};
 const CENTER_BONUS=[[0,0,0,0,0,0,0,0],[0,5,10,10,10,10,5,0],[0,10,20,20,20,20,10,0],[0,10,20,25,25,20,10,0],[0,10,20,25,25,20,10,0],[0,10,20,20,20,20,10,0],[0,5,10,10,10,10,5,0],[0,0,0,0,0,0,0,0]];

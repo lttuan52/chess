@@ -18,8 +18,13 @@ body { margin:0; min-height:100vh; background:radial-gradient(circle at 25% 15%,
 .review-summary div { background:white; border-radius:12px; padding:12px 8px; text-align:center; }
 .review-summary span { display:block; font:700 24px "Oswald",sans-serif; color:#ff6b35; }
 .review-summary small { color:#73808b; }
+.review-board-tools { display:flex; gap:6px; margin-bottom:10px; }
+.review-board-tools button { flex:1; background:#263746; color:white; border-radius:8px; padding:8px 5px; }
+.review-board-tools #reviewFlip { flex:1.7; }
+.review-position { color:#65717d; background:#ece7dc; border-radius:8px; padding:8px 10px; margin-bottom:10px; font-size:12px; font-weight:700; }
 .review-moves { display:grid; gap:7px; }
-.review-row { display:grid; grid-template-columns:34px 1fr auto; align-items:center; gap:8px; background:white; border-radius:10px; padding:9px 10px; border-left:5px solid #aab2b8; }
+.review-row { display:grid; grid-template-columns:34px 1fr auto; align-items:center; gap:8px; background:white; border-radius:10px; padding:9px 10px; border-left:5px solid #aab2b8; cursor:pointer; }
+.review-row.active { outline:3px solid #26374655; background:#fffaf0; transform:translateX(-3px); }
 .review-row .ply-num { color:#87919a; font-size:12px; }
 .review-row .move-name { font-weight:800; }
 .review-rating { border-radius:999px; padding:5px 8px; font-size:11px; font-weight:900; white-space:nowrap; }
