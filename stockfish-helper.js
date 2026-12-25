@@ -26,6 +26,7 @@
       mascotSpeech.textContent='The ancient gears awaken. Stockfish may now be enabled.';
       stockfishToggle.disabled=false;
       codeInput.value='';
+      vanishOracle();
       return;
     }
     wrongAttempts++;
@@ -118,6 +119,18 @@
       stockfishStatus.textContent='Stockfish suggestions disabled.';
     }
   };
+
+  function vanishOracle(){
+    const oracle=document.getElementById('stoneMascot');
+    if(!oracle)return;
+    const sigils=document.createElement('div');
+    sigils.className='oracle-sigil-burst';
+    sigils.innerHTML=`<span>ᚠ</span><span>ᛟ</span><span>⟟</span><span>✦</span><span>ꙮ</span><span>ᚷ</span><span>⌖</span><span>☽</span>`;
+    oracle.appendChild(sigils);
+    oracle.classList.add('oracle-unsealing');
+    setTimeout(()=>oracle.classList.add('oracle-disappear'),900);
+    setTimeout(()=>oracle.remove(),2100);
+  }
 
   document.addEventListener('click',()=>{if(enabled)setTimeout(requestSuggestion,350);});
 })();
