@@ -672,6 +672,19 @@ function showReviewPosition(index){
   reviewIndex=Math.max(0,Math.min(index,reviewPositions.length-1));
   board=clone(reviewPositions[reviewIndex]);
   render(true);
+  document.querySelectorAll('.review-move-rating').forEach(badge=>badge.remove());
+  if(reviewIndex>0){
+    const move=reviewMoves[reviewIndex-1];
+    const square=move?.tr!==undefined?boardEl.querySelector(`[data-r="${move.tr}"][data-c="${move.tc}"]`):null;
+    if(square&&move){
+      const badge=document.createElement('div');
+      badge.className=`review-move-rating ${ratingClass(move.rating)}`;
+      badge.textContent=ratingIcon(move.rating);
+      badge.title=move.rating;
+      badge.setAttribute('aria-label',move.rating);
+      square.appendChild(badge);
+    }
+  }
   const pos=document.getElementById('reviewPosition');
   pos.textContent=reviewIndex===0?'Starting position':`Position after move ${reviewIndex}: ${reviewMoves[reviewIndex-1]?.notation||''}`;
   document.querySelectorAll('.review-row').forEach((row,i)=>row.classList.toggle('active',i===reviewIndex-1));
@@ -693,6 +706,16 @@ function ratingClass(rating){
   if(key==='mistake')return'rating-mistake';
   return'rating-blunder';
 }
+function ratingIcon(rating){
+  const key=rating.toLowerCase().replace(/[!]/g,'');
+  if(key==='brilliant')return'!!';
+  if(key==='great')return'!';
+  if(key==='best')return'★';
+  if(key==='good'||key==='book')return'✓';
+  if(key==='inaccuracy')return'?!';
+  if(key==='mistake')return'?';
+  return'××';
+}
 function renderReview(){
   const list=document.getElementById('reviewMoves');list.innerHTML='';
   let brilliant=0,blunder=0,score=0;
@@ -704,7 +727,7 @@ function renderReview(){
     score+=values[rating]||75;
     const row=document.createElement('div');
     row.className=`review-row ${ratingClass(rating)}`;
-    row.innerHTML=`<span class="ply-num">${i+1}</span><span class="move-name">${move.notation}</span><span class="review-rating">${rating}</span>`;
+    row.innerHTML=`<span class="ply-num">${i+1}</span><span class="move-name">${move.notation}</span><span class="review-rating" title="${rating}" aria-label="${rating}">${ratingIcon(rating)}</span>`;
     row.onclick=()=>{showReviewPosition(i+1);playReviewRatingCinematic(rating,move);};
     list.appendChild(row);
   });
@@ -898,8 +921,8 @@ document.getElementById('undoBtn').onclick=()=>{
 const modeSelect=document.getElementById('modeSelect');
 modeSelect?.addEventListener('change',()=>{mode=modeSelect.value;reset();});
 
-window.addEventListener('chess-set-online',()=>{
-  mode='online';selected=null;legalMoves=[];render();updateStatus();
+window.addEventListener('chess-set-online',event=>{
+  mode='online';window.onlineGameId=event.detail?.gameId||null;window.onlineColor=event.detail?.color||'w';selected=null;legalMoves=[];render();updateStatus();
 });
 window.addEventListener('chess-set-local',()=>{
   mode='local';render();updateStatus();
