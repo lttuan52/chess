@@ -49,4 +49,12 @@ create trigger on_auth_user_created after insert on auth.users
 for each row execute procedure public.handle_new_user();
 
 -- Ensure realtime change events are available for games.
-alter publication supabase_realtime add table public.games;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname='supabase_realtime' and schemaname='public' and tablename='games'
+  ) then
+    alter publication supabase_realtime add table public.games;
+  end if;
+end $$;
