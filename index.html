@@ -99,19 +99,14 @@
   <div id="authModal" class="modal">
     <div class="modal-card">
       <button class="modal-close" id="authClose" aria-label="Close">×</button>
-      <p class="eyebrow">CHECKMATE ARCADE</p>
-      <h2>Create account or sign in</h2>
+      <h2>Account</h2>
       <form id="localAuthForm" class="local-auth-form">
-        <label for="localAuthName">Username</label>
-        <input id="localAuthName" name="username" autocomplete="username" minlength="3" maxlength="20" required>
-        <label for="localAuthPin">PIN (4-12 numbers)</label>
-        <input id="localAuthPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="current-password" required>
+        <input id="localAuthName" name="username" placeholder="Username" autocomplete="username" minlength="1" maxlength="20" required>
+        <input id="localAuthPassword" name="password" type="password" placeholder="Password" autocomplete="new-password" minlength="1" required>
         <button id="localAuthSubmit" type="submit">Create account</button>
+        <button id="localAuthSignIn" type="button">Sign in</button>
       </form>
-      <button id="localAuthMode" class="text-button" type="button">Already have an account? Sign in</button>
-      <div class="auth-divider"><span>or</span></div>
-      <div id="googleSignIn"></div>
-      <p id="authMessage" class="auth-message">Create a local account or sign in with Google.</p>
+      <p id="authMessage" class="auth-message" aria-live="polite"></p>
       <div id="signedInUser"></div>
     </div>
   </div>
@@ -120,7 +115,7 @@
       <button class="modal-close" id="onlineClose" aria-label="Close">×</button>
       <p class="eyebrow">ONLINE PLAY</p>
       <h2>Players</h2>
-      <div id="onlineStatus" class="auth-message">Google sign-in is available, but Google Identity Services alone cannot provide a cross-device player lobby or game server.</div>
+      <div id="onlineStatus" class="auth-message">Local account</div>
     </div>
   </div>
   <div id="workshopPanel" class="modal">
@@ -141,9 +136,7 @@
       <div id="skinsShop" class="skins-shop"></div>
     </div>
   </div>
-  <script src="google-config.js"></script>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="app.js"></script>
-  <script src="google-auth.js"></script>
+  <script src="local-auth.js"></script>
 </body>
 </html>
