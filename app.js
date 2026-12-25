@@ -181,6 +181,32 @@ function showCheckmateFlash(winner){
   setTimeout(()=>overlay.classList.add('out'),2500);
   setTimeout(()=>overlay.remove(),2900);
 }
+function showBrilliantCinematic(){
+  const overlay=document.createElement('div');
+  overlay.className='brilliant-cinematic';
+  overlay.innerHTML='<div class="board-shatter"></div><div class="brilliant-face">😲</div><div class="brilliant-word">BRILLIANT!!</div>';
+  const positions=[['12%','24%','♟'],['78%','18%','♞'],['15%','68%','♜'],['82%','70%','♛']];
+  positions.forEach(([left,top,piece])=>{
+    const el=document.createElement('div');el.className='scared-piece';el.textContent=piece;el.style.left=left;el.style.top=top;overlay.appendChild(el);
+  });
+  document.body.appendChild(overlay);
+  requestAnimationFrame(()=>{overlay.classList.add('show','shaking');playWinSound();});
+  setTimeout(()=>overlay.classList.remove('shaking'),800);
+  setTimeout(()=>overlay.classList.add('out'),2100);
+  setTimeout(()=>overlay.remove(),2500);
+}
+function showBlunderCinematic(){
+  const overlay=document.createElement('div');
+  overlay.className='blunder-cinematic';
+  overlay.innerHTML='<div class="blunder-word">BLUNDER</div>';
+  [['12%','26%','♟','😂'],['78%','22%','♞','🤣'],['18%','72%','♜','😆'],['80%','68%','♛','😂'],['48%','84%','♝','🤭']].forEach(([left,top,piece,face])=>{
+    const el=document.createElement('div');el.className='mocking-piece';el.innerHTML=`${piece}<small>${face}</small>`;el.style.left=left;el.style.top=top;overlay.appendChild(el);
+  });
+  document.body.appendChild(overlay);
+  requestAnimationFrame(()=>overlay.classList.add('show'));
+  setTimeout(()=>overlay.classList.add('out'),1800);
+  setTimeout(()=>overlay.remove(),2200);
+}
 function playWinSound(){
   [392,494,587,784].forEach((f,i)=>tone(f,.38,i<2?'triangle':'sine',.12,i*.12));
 }
@@ -518,6 +544,10 @@ function openReview(){
   panel.classList.add('show');panel.setAttribute('aria-hidden','false');
   renderReview();showReviewPosition(reviewIndex);
 }
+function playReviewRatingCinematic(rating){
+  if(rating==='Brilliant!!')showBrilliantCinematic();
+  if(rating==='Blunder')showBlunderCinematic();
+}
 function closeReview(){
   const panel=document.getElementById('reviewPanel');
   panel.classList.remove('show');panel.setAttribute('aria-hidden','true');
@@ -575,7 +605,7 @@ function renderReview(){
     const row=document.createElement('div');
     row.className=`review-row ${ratingClass(rating)}`;
     row.innerHTML=`<span class="ply-num">${i+1}</span><span class="move-name">${move.notation}</span><span class="review-rating">${rating}</span>`;
-    row.onclick=()=>showReviewPosition(i+1);
+    row.onclick=()=>{showReviewPosition(i+1);playReviewRatingCinematic(rating);};
     list.appendChild(row);
   });
   document.getElementById('reviewAccuracy').textContent=reviewMoves.length?`${Math.round(score/reviewMoves.length)}%`:'0%';
@@ -584,11 +614,23 @@ function renderReview(){
 }
 document.getElementById('reviewBtn').onclick=openReview;
 document.getElementById('reviewClose').onclick=closeReview;
+document.getElementById('victoryReviewBtn').onclick=()=>{
+  document.getElementById('winOverlay').classList.remove('show');
+  openReview();
+};
 document.getElementById('reviewStart').onclick=()=>showReviewPosition(0);
 document.getElementById('reviewPrev').onclick=()=>showReviewPosition(reviewIndex-1);
 document.getElementById('reviewNext').onclick=()=>showReviewPosition(reviewIndex+1);
 document.getElementById('reviewEnd').onclick=()=>showReviewPosition(reviewPositions.length-1);
 document.getElementById('reviewFlip').onclick=()=>{reviewFlipped=!reviewFlipped;applyReviewFlip();};
+document.getElementById('reviewPrev').addEventListener('click',()=>{
+  const rating=reviewMoves[Math.max(0,reviewIndex-1)]?.rating;
+  if(rating)playReviewRatingCinematic(rating);
+});
+document.getElementById('reviewNext').addEventListener('click',()=>{
+  const rating=reviewMoves[Math.max(0,reviewIndex-1)]?.rating;
+  if(rating)playReviewRatingCinematic(rating);
+});
 document.addEventListener('keydown',e=>{
   if(!document.getElementById('reviewPanel')?.classList.contains('show'))return;
   if(e.key==='ArrowLeft')showReviewPosition(reviewIndex-1);
