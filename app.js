@@ -181,7 +181,7 @@ function showCheckmateFlash(winner){
   setTimeout(()=>overlay.classList.add('out'),2500);
   setTimeout(()=>overlay.remove(),2900);
 }
-function showBrilliantCinematic(){
+function showBrilliantCinematic(move){
   const overlay=document.createElement('div');
   overlay.className='brilliant-cinematic';
   overlay.innerHTML='<div class="board-shatter"></div><div class="brilliant-face">😲</div><div class="brilliant-word">BRILLIANT!!</div>';
@@ -192,16 +192,34 @@ function showBrilliantCinematic(){
   document.body.appendChild(overlay);
   requestAnimationFrame(()=>{overlay.classList.add('show');playWinSound();});
   setTimeout(()=>{
-    overlay.classList.add('shaking','shatter');
-    document.querySelector('.board-wrap')?.classList.add('brilliant-board-shake','brilliant-board-scared');
+    overlay.classList.add('shatter');
+    shatterBoardFromBrilliant(move);
   },900);
-  setTimeout(()=>overlay.classList.remove('shaking'),1650);
   setTimeout(()=>{
     overlay.classList.remove('shatter');
-    document.querySelector('.board-wrap')?.classList.remove('brilliant-board-shake','brilliant-board-scared');
+    document.querySelector('.board-wrap')?.classList.remove('brilliant-board-scared');
   },1900);
   setTimeout(()=>overlay.classList.add('out'),2100);
   setTimeout(()=>overlay.remove(),2500);
+}
+function shatterBoardFromBrilliant(move){
+  const wrap=document.querySelector('.board-wrap');
+  if(!wrap)return;
+  wrap.classList.add('brilliant-board-scared');
+  const pieces=[...wrap.querySelectorAll('.piece')];
+  const brilliantSquare=move?.tr!==undefined
+    ?wrap.querySelector(`[data-r="${move.tr}"][data-c="${move.tc}"]`)
+    :document.querySelector('.square.selected')||pieces[0]?.closest('.square');
+  const center=brilliantSquare?.getBoundingClientRect();
+  pieces.forEach(piece=>{
+    if(!center)return;
+    const rect=piece.getBoundingRect?.()||piece.getBoundingClientRect();
+    const dx=rect.left+rect.width/2-(center.left+center.width/2);
+    const dy=rect.top+rect.height/2-(center.top+center.height/2);
+    const distance=Math.hypot(dx,dy)||1;
+    piece.style.setProperty('--fear-x',`${dx/distance*70}px`);
+    piece.style.setProperty('--fear-y',`${dy/distance*70}px`);
+  });
 }
 function showBlunderCinematic(){
   const overlay=document.createElement('div');
@@ -552,8 +570,8 @@ function openReview(){
   panel.classList.add('show');panel.setAttribute('aria-hidden','false');
   renderReview();showReviewPosition(reviewIndex);
 }
-function playReviewRatingCinematic(rating){
-  if(rating==='Brilliant!!')showBrilliantCinematic();
+function playReviewRatingCinematic(rating,move){
+  if(rating==='Brilliant!!')showBrilliantCinematic(move);
   if(rating==='Blunder')showBlunderCinematic();
 }
 function closeReview(){
@@ -613,7 +631,7 @@ function renderReview(){
     const row=document.createElement('div');
     row.className=`review-row ${ratingClass(rating)}`;
     row.innerHTML=`<span class="ply-num">${i+1}</span><span class="move-name">${move.notation}</span><span class="review-rating">${rating}</span>`;
-    row.onclick=()=>{showReviewPosition(i+1);playReviewRatingCinematic(rating);};
+    row.onclick=()=>{showReviewPosition(i+1);playReviewRatingCinematic(rating,move);};
     list.appendChild(row);
   });
   document.getElementById('reviewAccuracy').textContent=reviewMoves.length?`${Math.round(score/reviewMoves.length)}%`:'0%';
@@ -633,11 +651,13 @@ document.getElementById('reviewEnd').onclick=()=>showReviewPosition(reviewPositi
 document.getElementById('reviewFlip').onclick=()=>{reviewFlipped=!reviewFlipped;applyReviewFlip();};
 document.getElementById('reviewPrev').addEventListener('click',()=>{
   const rating=reviewMoves[Math.max(0,reviewIndex-1)]?.rating;
-  if(rating)playReviewRatingCinematic(rating);
+  const move=reviewMoves[Math.max(0,reviewIndex-1)];
+  if(rating)playReviewRatingCinematic(rating,move);
 });
 document.getElementById('reviewNext').addEventListener('click',()=>{
   const rating=reviewMoves[Math.max(0,reviewIndex-1)]?.rating;
-  if(rating)playReviewRatingCinematic(rating);
+  const move=reviewMoves[Math.max(0,reviewIndex-1)];
+  if(rating)playReviewRatingCinematic(rating,move);
 });
 document.addEventListener('keydown',e=>{
   if(!document.getElementById('reviewPanel')?.classList.contains('show'))return;

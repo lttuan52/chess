@@ -242,15 +242,15 @@ button { border:0; cursor:pointer; font:700 12px "DM Sans",sans-serif; }
 .win-actions #victoryReviewBtn { background:#263746; }
 .brilliant-cinematic { position:fixed; inset:0; z-index:400; pointer-events:none; display:grid; place-items:center; background:#0d1120cc; overflow:hidden; }
 .brilliant-cinematic .board-shatter { position:absolute; inset:0; background:repeating-linear-gradient(27deg,#fff0 0 80px,#fff2 81px 83px,#fff0 84px 150px); opacity:0; }
-.brilliant-cinematic.shaking { animation:brilliantShake .75s both; }
+.brilliant-cinematic.shaking { animation:none; }
 .brilliant-cinematic .brilliant-face { font-size:clamp(70px,12vw,150px); position:absolute; top:12%; filter:drop-shadow(0 12px 20px #0009); animation:facePop .7s cubic-bezier(.12,.85,.2,1.3) both; }
 .brilliant-cinematic .brilliant-word { position:absolute; color:#fff; font:900 clamp(72px,14vw,180px)/.8 "Oswald","Impact",sans-serif; letter-spacing:-.03em; text-align:center; transform:scale(.2) rotate(-8deg); text-shadow:.045em .045em 0 #111827,0 0 18px #fff,0 0 65px #45fff2,0 0 100px #815cff; }
 .brilliant-cinematic.show .brilliant-word { animation:brilliantSlam 1.15s cubic-bezier(.12,.85,.2,1.25) forwards; }
 .brilliant-cinematic .scared-piece { position:absolute; font-size:clamp(30px,5vw,70px); color:#fff; text-shadow:0 5px 10px #000; transform:scale(.2); opacity:0; }
 .brilliant-cinematic.shatter .scared-piece { animation:pieceDropFear 1.05s cubic-bezier(.15,.8,.2,1) forwards; }
-.brilliant-cinematic.shatter .board-shatter { opacity:1; animation:shatterFlash .7s ease-out forwards; }
-.brilliant-board-shake { animation:boardPhysicalShake .78s both !important; }
-.brilliant-board-scared .piece { animation:allPiecesFear 1.05s cubic-bezier(.15,.8,.2,1) both !important; transform-origin:50% 100%; }
+.brilliant-cinematic.shatter .board-shatter { opacity:1; animation:boardShatter .9s ease-out forwards; }
+@keyframes boardShatter { 0% { opacity:.1; clip-path:polygon(0 0,100% 0,100% 100%,0 100%); } 25% { opacity:.85; clip-path:polygon(0 0,43% 0,38% 46%,0 100%,100% 100%,57% 52%,100% 0); } 100% { opacity:.18; transform:scale(1.05); filter:blur(2px); } }
+.brilliant-board-scared .piece { animation:pieceBackAway 1.05s cubic-bezier(.15,.8,.2,1) both !important; }
 .brilliant-cinematic.out { animation:cinematicOut .35s ease forwards; }
 @keyframes shatterFlash { 0% { opacity:0; transform:scale(1.3); } 30% { opacity:1; } 100% { opacity:.15; transform:scale(1); } }
 @keyframes brilliantShake { 0%,100% { transform:none; } 10%,30%,50%,70% { transform:translate(-12px,7px) rotate(-1deg); } 20%,40%,60%,80% { transform:translate(12px,-6px) rotate(1deg); } }
@@ -260,6 +260,7 @@ button { border:0; cursor:pointer; font:700 12px "DM Sans",sans-serif; }
 @keyframes pieceDropFear { 0% { opacity:0; transform:translateY(-160%) scale(.5) rotate(-12deg); } 35% { opacity:1; transform:translateY(0) scale(1.2) rotate(5deg); } 55% { transform:translateY(18%) scale(.82) rotate(-8deg); } 100% { opacity:1; transform:translateY(55%) scale(.72) rotate(8deg); } }
 @keyframes boardPhysicalShake { 0%,100% { transform:none; } 12%,36%,60% { transform:translate(-14px,8px) rotate(-1.2deg); } 24%,48%,72% { transform:translate(14px,-7px) rotate(1.2deg); } }
 @keyframes allPiecesFear { 0%,18% { transform:translateY(-8%) scale(.96); } 38% { transform:translateY(0) scale(1.08); } 58%,100% { transform:translateY(22%) scale(.68) rotate(7deg); filter:brightness(.72); } }
+@keyframes pieceBackAway { 0% { transform:translate(0,0) scale(1); filter:brightness(1); } 35% { transform:translate(calc(var(--fear-x)*.25),calc(var(--fear-y)*.25)) scale(1.08) rotate(-3deg); } 70%,100% { transform:translate(var(--fear-x),var(--fear-y)) scale(.72) rotate(8deg); filter:brightness(.68); } }
 @keyframes cinematicOut { to { opacity:0; transform:scale(1.12); filter:blur(8px); } }
 .blunder-cinematic { position:fixed; inset:0; z-index:400; pointer-events:none; display:grid; place-items:center; background:#351315bb; overflow:hidden; }
 .blunder-cinematic .blunder-word { color:#fff2d2; font:900 clamp(68px,13vw,170px)/.8 "Oswald","Impact",sans-serif; text-shadow:.045em .045em 0 #17171d,0 0 35px #ff5a36; transform:rotate(-3deg) scale(.3); z-index:3; }
