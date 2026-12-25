@@ -6,11 +6,9 @@
   const codeInput=document.getElementById('mascotCode');
   const blackout=document.getElementById('mascotBlackout');
   let wrongAttempts=0;
-  let unlocked=localStorage.getItem('stone-oracle-unlocked')==='true';
+  let unlocked=false;
   let engine=null;
   let enabled=false;
-
-  if(unlocked)mascotSpeech.textContent='The ancient gears awaken.';
 
   mascotToggle.onclick=()=>{
     const open=mascotPanel.hidden;
@@ -23,7 +21,6 @@
     if(codeInput.value.trim().toUpperCase()=== 'JUSTINISTHEBESTCHESSPLAYERLOL'){
       unlocked=true;
       wrongAttempts=0;
-      localStorage.setItem('stone-oracle-unlocked','true');
       mascotSpeech.textContent='The ancient gears awaken.';
       codeInput.value='';
       createStockfishButton();
@@ -161,12 +158,6 @@
     button.textContent='Enable arrows';
     button.onclick=toggleStockfish;
     document.body.appendChild(button);
-  }
-
-  if(unlocked){
-    mascotPanel.hidden=true;
-    mascotToggle.hidden=true;
-    createStockfishButton();
   }
 
   document.addEventListener('click',()=>{if(enabled)setTimeout(requestSuggestion,350);});
