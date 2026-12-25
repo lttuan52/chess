@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkmate Arcade</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <section class="game-panel">
+      <div class="topbar">
+        <div>
+          <p class="eyebrow">LOCAL MATCH</p>
+          <h1>Checkmate <span>Arcade</span></h1>
+        </div>
+        <div class="controls">
+          <button id="soundBtn" title="Toggle sound" aria-pressed="true">🔊 Sound</button>
+          <select id="modeSelect" aria-label="Game mode">
+            <option value="local">Two players</option>
+            <option value="bot">Vs bot</option>
+          </select>
+          <select id="difficulty" aria-label="Bot difficulty">
+            <option value="beginner">Beginner</option>
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+            <option value="expert">Expert</option>
+            <option value="master">Grandmaster</option>
+          </select>
+          <button id="undoBtn" title="Undo move">↶ Undo</button>
+          <button id="resetBtn" title="New game">New game</button>
+        </div>
+      </div>
+
+      <div class="status-row">
+        <div class="turn-indicator"><i id="turnDot"></i><span id="turnText">White to move</span></div>
+        <div id="gameMessage">Choose a piece</div>
+      </div>
+
+      <div class="board-wrap">
+        <div id="board" class="board" aria-label="Chess board"></div>
+        <div id="winOverlay" class="win-overlay" aria-hidden="true">
+          <div class="win-card">
+            <div class="trophy">♛</div>
+            <p>CHECKMATE</p>
+            <h2 id="winnerText">White wins</h2>
+            <button id="playAgainBtn">Play again</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="player-card">
+        <div class="avatar">W</div>
+        <div><strong>White</strong><small id="whiteState">Ready</small></div>
+      </div>
+      <div class="move-log">
+        <h3>Move history</h3>
+        <div id="moves"></div>
+      </div>
+      <div class="player-card">
+        <div class="avatar dark">B</div>
+        <div><strong>Black</strong><small id="blackState">Ready</small></div>
+      </div>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
