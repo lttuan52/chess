@@ -23,6 +23,12 @@ const EFFECTS=[
 ];
 const workshopState=JSON.parse(localStorage.getItem('effects-workshop')||'{"balance":120,"owned":["classic"],"equipped":"classic"}');
 function saveWorkshop(){localStorage.setItem('effects-workshop',JSON.stringify(workshopState));}
+function updateChessPoints(){
+  const hud=document.getElementById('chessPointsHud');
+  const shop=document.getElementById('chessPointsShop');
+  if(hud)hud.textContent=workshopState.balance;
+  if(shop)shop.textContent=workshopState.balance;
+}
 
 function workshopEffectEffect(){ 
   const square=document.querySelector('.square.capture-flash');
@@ -153,10 +159,12 @@ const enemy=t=>t==='w'?'b':'w';
 
 function reset(){
   board=makeBoard(); turn='w'; selected=null; legalMoves=[]; history=[]; enPassant=null; gameOver=false;
+  botWinRewarded=false;
   document.getElementById('moves').innerHTML='';
   document.getElementById('winOverlay').classList.remove('show');
   render(true);
   updateStatus();
+  updateChessPoints();
 }
 
 function render(initial=false){
@@ -373,6 +381,9 @@ function updateStatus(){
     const winner=check?enemy(turn):null;
     messageEl.textContent=winner?'Checkmate':'Stalemate';
     if(winner){
+      if(mode==='bot'&&winner===turn){
+        awardBotWin();
+      }
       document.getElementById('winnerText').textContent=`${winner==='w'?'White':'Black'} wins`;
       document.getElementById('winOverlay').classList.add('show');
       document.querySelector('.board-wrap')?.classList.add('winner-flash');
@@ -391,6 +402,23 @@ function updateStatus(){
   turnDot.className=turn==='b'?'black':'';
   document.getElementById('whiteState').textContent=mode==='bot'&&turn==='w'?'Human':(turn==='w'?(check?'In check':'Your move'):'Waiting');
   document.getElementById('blackState').textContent=mode==='bot'&&botSide==='b'?(turn==='b'?'Bot thinking':'Bot'):(turn==='b'?(check?'In check':'Your move'):'Waiting');
+}
+
+const BOT_WIN_POINTS={beginner:10,easy:20,medium:35,hard:50,expert:75,master:100};
+let botWinRewarded=false;
+function awardBotWin(){
+  if(botWinRewarded)return;
+  botWinRewarded=true;
+  const difficulty=document.getElementById('difficulty')?.value||'medium';
+  const points=BOT_WIN_POINTS[difficulty]||35;
+  workshopState.balance+=points;
+  saveWorkshop();updateChessPoints();
+  messageEl.textContent=`Bot defeated! +${points} Chess Points`;
+  const notice=document.createElement('div');
+  notice.className='points-award';
+  notice.textContent=`+${points} Chess Points`;
+  document.querySelector('.game-panel')?.appendChild(notice);
+  setTimeout(()=>notice.remove(),1800);
 }
 
 function addHistory(fr,fc,tr,tc,p,captured){
@@ -488,7 +516,7 @@ const workshopPanel=document.getElementById('workshopPanel');
 document.getElementById('workshopBtn').onclick=()=>{workshopPanel.classList.add('show');renderWorkshop();};
 document.getElementById('workshopClose').onclick=()=>workshopPanel.classList.remove('show');
 function renderWorkshop(){
-  document.getElementById('shardBalance').textContent=workshopState.balance;
+  updateChessPoints();
   const shop=document.getElementById('effectsShop');shop.innerHTML='';
   EFFECTS.forEach(effect=>{
     const owned=workshopState.owned.includes(effect.id);
@@ -498,13 +526,15 @@ function renderWorkshop(){
     const button=document.createElement('button');
     if(workshopState.equipped===effect.id){button.textContent='Equipped';button.className='equip';}
     else if(owned){button.textContent='Equip';button.onclick=()=>{workshopState.equipped=effect.id;saveWorkshop();renderWorkshop();};}
-    else{button.textContent=`Buy · ${effect.price} shards`;button.onclick=()=>buyEffect(effect);}
+    else{button.textContent=`Buy · ${effect.price} Chess Points`;button.onclick=()=>buyEffect(effect);}
     card.appendChild(button);shop.appendChild(card);
   });
 }
 function buyEffect(effect){
   if(workshopState.balance<effect.price){
-    document.getElementById('shardBalance').textContent=`${workshopState.balance} — not enough shards`;
+    updateChessPoints();
+    const shop=document.getElementById('chessPointsShop');
+    if(shop)shop.textContent=`${workshopState.balance} — not enough Chess Points`;
     return;
   }
   workshopState.balance-=effect.price;workshopState.owned.push(effect.id);workshopState.equipped=effect.id;saveWorkshop();renderWorkshop();
