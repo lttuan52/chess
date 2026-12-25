@@ -176,6 +176,13 @@ button { border:0; cursor:pointer; font:700 12px "DM Sans",sans-serif; }
 .social-actions button:last-child { background:var(--orange); }
 .friends-list { max-height:180px; margin-top:8px; }
 .empty-social { color:#65717d; background:#ece7dc; border-radius:9px; padding:10px; font-size:13px; }
+.notification-badge,.notification-count { display:inline-grid; place-items:center; min-width:18px; height:18px; margin-left:4px; padding:0 5px; border-radius:999px; background:#ef3340; color:white; font-size:11px; vertical-align:middle; }
+.notifications-list { display:grid; gap:8px; }
+.notification-row { display:grid; gap:8px; background:#fff; border-left:5px solid #ef3340; border-radius:9px; padding:10px 12px; font-size:13px; }
+.notification-row.read { border-left-color:#b9c0c5; color:#65717d; }
+.notification-actions { display:flex; gap:6px; }
+.notification-actions button { border-radius:7px; padding:8px 10px; background:#263746; color:white; }
+.notification-actions button:last-child { background:#87919a; }
 .status-row { height:58px; display:flex; align-items:center; justify-content:space-between; font-size:13px; }
 .turn-indicator { display:flex; align-items:center; gap:8px; font-weight:700; }
 .turn-indicator i { width:10px; height:10px; border-radius:50%; background:#fff; border:2px solid #17202e; }

@@ -20,7 +20,7 @@
           <button id="workshopBtn">Effects Workshop</button>
           <button id="skinsWorkshopBtn">Skins Workshop</button>
           <button id="reviewBtn">Review</button>
-          <button id="onlineBtn">Online</button>
+          <button id="onlineBtn">Online <span id="onlineNotificationBadge" class="notification-badge" hidden>0</span></button>
           <select id="modeSelect" aria-label="Game mode">
             <option value="local">Two players</option>
             <option value="bot">Vs bot</option>
@@ -117,6 +117,8 @@
       <h2>Players</h2>
       <input id="playerSearch" class="player-search" type="search" placeholder="Search players by username" autocomplete="off">
       <div id="onlineStatus" class="auth-message">Players available in this browser/profile</div>
+      <h3>Notifications <span id="notificationCount" class="notification-count" hidden>0</span></h3>
+      <div id="notificationsList" class="notifications-list"></div>
       <h3>Players</h3>
       <div id="playersList" class="players-list"></div>
       <h3>Friends</h3>
