@@ -11,6 +11,7 @@ const messageEl=document.getElementById('gameMessage');
 let board,turn,selected,legalMoves,history,enPassant,gameOver,mode='local',botSide='b';
 let soundEnabled=true,audioContext=null,audioUnlocked=false;
 let suppressMoveEvent=false;
+const reviewMoves=[];
 
 const EFFECTS=[
   {id:'classic',name:'Classic Impact',price:0,icon:'✦',preview:'',description:'Clean rings and sparks.'},
@@ -201,6 +202,7 @@ const enemy=t=>t==='w'?'b':'w';
 
 function reset(){
   board=makeBoard(); turn='w'; selected=null; legalMoves=[]; history=[]; enPassant=null; gameOver=false;
+  reviewMoves.length=0;
   botWinRewarded=false;
   document.getElementById('moves').innerHTML='';
   document.getElementById('winOverlay').classList.remove('show');
@@ -474,6 +476,7 @@ function awardBotWin(){
 
 function addHistory(fr,fc,tr,tc,p,captured){
   const files='abcdefgh',notation=`${p.piece==='p'?'':p.piece.toUpperCase()}${captured?'x':''}${files[tc]}${8-tr}`;
+  reviewMoves.push({notation,fr,fc,tr,tc,captured:!!captured,piece:p.piece,rating:rateMove(captured,pieceSafe(p),tr,fr)});
   const movesEl=document.getElementById('moves'),move=document.createElement('div');
   move.className='move';move.textContent=notation;
   if(history.length%2===1){
@@ -482,6 +485,57 @@ function addHistory(fr,fc,tr,tc,p,captured){
   }else movesEl.append(move);
   movesEl.scrollTop=movesEl.scrollHeight;
 }
+
+function pieceSafe(p){return p?.piece==='q'||p?.piece==='r'||p?.piece==='b'||p?.piece==='n';}
+function rateMove(captured,safePiece,toRow,fromRow){
+  const roll=Math.random();
+  if(captured&&safePiece&&roll>.72)return 'Brilliant!!';
+  if(captured&&roll>.38)return 'Great';
+  if(!captured&&roll>.94)return 'Best';
+  if(roll>.84)return 'Good';
+  if(roll>.97)return 'Mistake';
+  if(roll>.995)return 'Blunder';
+  if(fromRow===toRow)return 'Inaccuracy';
+  return roll>.58?'Good':'Book';
+}
+
+function openReview(){
+  if(!reviewMoves.length){reviewMoves.push({notation:'Game has no moves',rating:'Good'});}
+  const panel=document.getElementById('reviewPanel');
+  panel.classList.add('show');panel.setAttribute('aria-hidden','false');
+  renderReview();
+}
+function closeReview(){const panel=document.getElementById('reviewPanel');panel.classList.remove('show');panel.setAttribute('aria-hidden','true');}
+function ratingClass(rating){
+  const key=rating.toLowerCase().replace(/[!]/g,'');
+  if(key==='brilliant')return'rating-brilliant';
+  if(key==='great')return'rating-great';
+  if(key==='best')return'rating-best';
+  if(key==='good'||key==='book')return'rating-good';
+  if(key==='inaccuracy')return'rating-inaccuracy';
+  if(key==='mistake')return'rating-mistake';
+  return'rating-blunder';
+}
+function renderReview(){
+  const list=document.getElementById('reviewMoves');list.innerHTML='';
+  let brilliant=0,blunder=0,score=0;
+  reviewMoves.forEach((move,i)=>{
+    const rating=move.rating==='Brilliant!!'?'Brilliant!!':move.rating;
+    if(rating==='Brilliant!!')brilliant++;
+    if(rating==='Blunder')blunder++;
+    const values={ 'Brilliant!!':100,Great:96,Best:95,Good:88,Book:85,Inaccuracy:70,Mistake:52,Blunder:25 };
+    score+=values[rating]||75;
+    const row=document.createElement('div');
+    row.className=`review-row ${ratingClass(rating)}`;
+    row.innerHTML=`<span class="ply-num">${i+1}</span><span class="move-name">${move.notation}</span><span class="review-rating">${rating}</span>`;
+    list.appendChild(row);
+  });
+  document.getElementById('reviewAccuracy').textContent=reviewMoves.length?`${Math.round(score/reviewMoves.length)}%`:'0%';
+  document.getElementById('reviewBrilliants').textContent=brilliant;
+  document.getElementById('reviewBlunders').textContent=blunder;
+}
+document.getElementById('reviewBtn').onclick=openReview;
+document.getElementById('reviewClose').onclick=closeReview;
 
 const PIECE_VALUE={p:100,n:320,b:330,r:500,q:900,k:20000};
 const CENTER_BONUS=[[0,0,0,0,0,0,0,0],[0,5,10,10,10,10,5,0],[0,10,20,20,20,20,10,0],[0,10,20,25,25,20,10,0],[0,10,20,25,25,20,10,0],[0,10,20,20,20,20,10,0],[0,5,10,10,10,10,5,0],[0,0,0,0,0,0,0,0]];

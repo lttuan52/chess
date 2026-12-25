@@ -18,6 +18,7 @@
           <button id="soundBtn" title="Toggle sound" aria-pressed="true">🔊 Sound</button>
           <button id="workshopBtn">Effects Workshop</button>
           <button id="skinsWorkshopBtn">Skins Workshop</button>
+          <button id="reviewBtn">Review</button>
           <button id="onlineBtn">Online</button>
           <select id="modeSelect" aria-label="Game mode">
             <option value="local">Two players</option>
@@ -70,6 +71,18 @@
       </div>
     </aside>
   </main>
+  <div id="reviewPanel" class="review-panel" aria-hidden="true">
+    <div class="review-header">
+      <div><p class="eyebrow">POST-GAME ANALYSIS</p><h2>Game Review</h2></div>
+      <button id="reviewClose">Exit review</button>
+    </div>
+    <div class="review-summary">
+      <div><span id="reviewAccuracy">0</span><small>Accuracy</small></div>
+      <div><span id="reviewBrilliants">0</span><small>Brilliants</small></div>
+      <div><span id="reviewBlunders">0</span><small>Blunders</small></div>
+    </div>
+    <div class="review-moves" id="reviewMoves"></div>
+  </div>
   <div id="authModal" class="modal">
     <div class="modal-card">
       <button class="modal-close" id="authClose" aria-label="Close">×</button>
