@@ -381,7 +381,7 @@ function updateStatus(){
     const winner=check?enemy(turn):null;
     messageEl.textContent=winner?'Checkmate':'Stalemate';
     if(winner){
-      if(mode==='bot'&&winner===turn){
+      if(mode==='bot'&&winner&&winner!==botSide){
         awardBotWin();
       }
       document.getElementById('winnerText').textContent=`${winner==='w'?'White':'Black'} wins`;
