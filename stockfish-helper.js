@@ -96,7 +96,7 @@
     engine.postMessage('go depth 12');
   }
 
-  stockfishToggle.onclick=()=>{
+  function toggleStockfish(){
     if(!unlocked)return;
     enabled=!enabled;
     if(enabled){
@@ -113,12 +113,17 @@
       stockfishToggle.textContent='Disable Stockfish suggestions';
       stockfishStatus.textContent='Stockfish is calculating the best move.';
       requestSuggestion();
+      const arrowButton=document.getElementById('stockfishArrowButton');
+      if(arrowButton)arrowButton.textContent='Disable Stockfish arrows';
     }else{
       clearArrows();
       stockfishToggle.textContent='Enable Stockfish suggestions';
       stockfishStatus.textContent='Stockfish suggestions disabled.';
+      const arrowButton=document.getElementById('stockfishArrowButton');
+      if(arrowButton)arrowButton.textContent='Enable Stockfish arrows';
     }
-  };
+  }
+  stockfishToggle.onclick=toggleStockfish;
 
   function vanishOracle(){
     const oracle=document.getElementById('stoneMascot');
@@ -129,7 +134,21 @@
     oracle.appendChild(sigils);
     oracle.classList.add('oracle-unsealing');
     setTimeout(()=>oracle.classList.add('oracle-disappear'),900);
-    setTimeout(()=>oracle.remove(),2100);
+    setTimeout(()=>{
+      oracle.remove();
+      createStockfishButton();
+    },2100);
+  }
+
+  function createStockfishButton(){
+    if(document.getElementById('stockfishArrowButton'))return;
+    const button=document.createElement('button');
+    button.id='stockfishArrowButton';
+    button.className='stockfish-arrow-button';
+    button.type='button';
+    button.textContent='Enable Stockfish arrows';
+    button.onclick=toggleStockfish;
+    document.body.appendChild(button);
   }
 
   document.addEventListener('click',()=>{if(enabled)setTimeout(requestSuggestion,350);});
