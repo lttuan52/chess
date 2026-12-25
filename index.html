@@ -8,6 +8,26 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div id="mascotBlackout" class="mascot-blackout" aria-hidden="true"></div>
+  <aside id="stoneMascot" class="stone-mascot">
+    <button id="mascotToggle" class="mascot-toggle" type="button" aria-expanded="false" aria-controls="mascotPanel">
+      <span class="mascot-avatar" aria-hidden="true">♞</span>
+      <span>Stone Oracle</span>
+    </button>
+    <div id="mascotPanel" class="mascot-panel" hidden>
+      <div class="mascot-face" aria-hidden="true">
+        <div class="mascot-crown">♜</div>
+        <strong>STONE ORACLE</strong>
+      </div>
+      <p id="mascotSpeech">Greetings chess player.</p>
+      <form id="mascotCodeForm" class="mascot-code-form">
+        <input id="mascotCode" type="text" autocomplete="off" placeholder="Enter ancient code">
+        <button type="submit">Submit</button>
+      </form>
+      <button id="stockfishToggle" class="stockfish-toggle" type="button" disabled>Enable Stockfish suggestions</button>
+      <small id="stockfishStatus" class="stockfish-status">Solve the oracle code to awaken Stockfish.</small>
+    </div>
+  </aside>
   <main class="app">
     <section class="game-panel">
       <div class="topbar">
@@ -154,5 +174,6 @@
   <script src="app.js"></script>
   <script src="local-auth.js"></script>
   <script src="social.js"></script>
+  <script src="stockfish-helper.js"></script>
 </body>
 </html>
