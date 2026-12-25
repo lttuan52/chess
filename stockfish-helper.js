@@ -38,8 +38,24 @@
       mascotToggle.hidden=true;
       blackout.classList.add('show');
       blackout.setAttribute('aria-hidden','false');
+      mockInDeepVoice();
     }
   });
+
+  function mockInDeepVoice(){
+    if(!('speechSynthesis' in window))return;
+    const voices=speechSynthesis.getVoices();
+    const preferred=voices.find(voice=>/male|daniel|mark|david|fred/i.test(voice.name))
+      ||voices.find(voice=>voice.lang?.startsWith('en'))
+      ||voices[0];
+    const mocker=new SpeechSynthesisUtterance('You dare return, chess player? Pathetic. Ha ha ha ha ha.');
+    if(preferred)mocker.voice=preferred;
+    mocker.pitch=.18;
+    mocker.rate=.68;
+    mocker.volume=1;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(mocker);
+  }
 
   function boardFEN(){
     const rows=[];

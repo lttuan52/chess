@@ -21,6 +21,8 @@ body { margin:0; min-height:100vh; background:radial-gradient(circle at 25% 15%,
 .stockfish-status { display:block; margin-top:6px; color:#575044; font-size:11px; }
 .mascot-blackout { position:fixed; inset:0; z-index:9999; display:none; background:#000; }
 .mascot-blackout.show { display:block; }
+.mascot-blackout.show::after { content:"THREE ATTEMPTS. NONE WERE TRUE."; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); color:#320000; font:900 18px "Oswald",sans-serif; letter-spacing:.22em; text-shadow:0 0 18px #8b0000; animation:blackoutMockery 1.8s infinite alternate; }
+@keyframes blackoutMockery { from { opacity:.15; transform:translate(-50%,-50%) scale(.96); } to { opacity:.55; transform:translate(-50%,-50%) scale(1.04); } }
 .suggestion-arrow { position:absolute; z-index:40; left:50%; top:50%; width:var(--arrow-length,70%); height:5px; transform-origin:left center; transform:translate(0,-50%) rotate(var(--arrow-angle,0deg)); background:#e6d84a; box-shadow:0 0 7px #fff8,0 0 3px #000; pointer-events:none; border-radius:999px; }
 .suggestion-arrow::after { content:""; position:absolute; right:-2px; top:-7px; border-left:15px solid #e6d84a; border-top:9px solid transparent; border-bottom:9px solid transparent; }
 .stone-mascot.oracle-unsealing { width:310px; opacity:1; animation:oracleUnseal 900ms ease-out forwards; }
