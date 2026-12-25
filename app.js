@@ -206,6 +206,7 @@ function shatterBoardFromBrilliant(move){
   const wrap=document.querySelector('.board-wrap');
   if(!wrap)return;
   wrap.classList.add('brilliant-board-scared');
+  createBoardCracks(move);
   const pieces=[...wrap.querySelectorAll('.piece')];
   const brilliantSquare=move?.tr!==undefined
     ?wrap.querySelector(`[data-r="${move.tr}"][data-c="${move.tc}"]`)
@@ -220,6 +221,54 @@ function shatterBoardFromBrilliant(move){
     piece.style.setProperty('--fear-x',`${dx/distance*70}px`);
     piece.style.setProperty('--fear-y',`${dy/distance*70}px`);
   });
+}
+function createBoardCracks(move){
+  const wrap=document.querySelector('.board-wrap');
+  if(!wrap)return;
+  wrap.querySelector('.board-cracks')?.remove();
+  const rect=wrap.getBoundingClientRect();
+  const target=move?.tr!==undefined
+    ?wrap.querySelector(`[data-r="${move.tr}"][data-c="${move.tc}"]`)
+    :wrap.querySelector('.square.selected');
+  const targetRect=target?.getBoundingClientRect();
+  const cx=targetRect?(targetRect.left-rect.left+targetRect.width/2):rect.width/2;
+  const cy=targetRect?(targetRect.top-rect.top+targetRect.height/2):rect.height/2;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.classList.add('board-cracks');
+  svg.setAttribute('viewBox',`0 0 ${rect.width} ${rect.height}`);
+  svg.innerHTML=`<defs><filter id="crackGlow"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`;
+  for(let i=0;i<18;i++){
+    const angle=(Math.PI*2*i/18)+(Math.random()-.5)*.22;
+    const length=Math.max(rect.width,rect.height)*(.42+Math.random()*0.18);
+    let x=cx,y=cy,points=`${cx.toFixed(1)},${cy.toFixed(1)} `;
+    for(let j=1;j<=5;j++){
+      const d=length*j/5;
+      x=cx+Math.cos(angle)*d+(Math.random()-.5)*18;
+      y=cy+Math.sin(angle)*d+(Math.random()-.5)*18;
+      points+=`${x.toFixed(1)},${y.toFixed(1)} `;
+      if(j===2||j===4&&Math.random()<.7){
+        const branchAngle=angle+(Math.random()<.5?-1:1)*(0.35+Math.random()*0.35);
+        const bx=cx+Math.cos(angle)*d,by=cy+Math.sin(angle)*d;
+        const bLen=length*(.12+Math.random()*0.12);
+        const branch=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+        branch.setAttribute('points',`${bx},${by} ${bx+Math.cos(branchAngle)*bLen*.55},${by+Math.sin(branchAngle)*bLen*.55} ${bx+Math.cos(branchAngle)*bLen},${by+Math.sin(branchAngle)*bLen}`);
+        branch.setAttribute('class','crack-branch');
+        svg.appendChild(branch);
+      }
+    }
+    const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+    line.setAttribute('points',points.trim());
+    line.setAttribute('class','crack-main');
+    line.style.animationDelay=`${i*12}ms`;
+    svg.appendChild(line);
+  }
+  const core=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  core.setAttribute('cx',cx);core.setAttribute('cy',cy);core.setAttribute('r','8');
+  core.setAttribute('class','crack-core');
+  svg.appendChild(core);
+  wrap.appendChild(svg);
+  setTimeout(()=>svg.classList.add('fade'),1750);
+  setTimeout(()=>svg.remove(),2350);
 }
 function showBlunderCinematic(){
   const overlay=document.createElement('div');
