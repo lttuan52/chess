@@ -4,18 +4,13 @@
   const mascotSpeech=document.getElementById('mascotSpeech');
   const codeForm=document.getElementById('mascotCodeForm');
   const codeInput=document.getElementById('mascotCode');
-  const stockfishToggle=document.getElementById('stockfishToggle');
-  const stockfishStatus=document.getElementById('stockfishStatus');
   const blackout=document.getElementById('mascotBlackout');
   let wrongAttempts=0;
   let unlocked=localStorage.getItem('stone-oracle-unlocked')==='true';
   let engine=null;
   let enabled=false;
 
-  if(unlocked){
-    stockfishToggle.disabled=false;
-    mascotSpeech.textContent='The ancient gears awaken. Stockfish may now be enabled.';
-  }
+  if(unlocked)mascotSpeech.textContent='The ancient gears awaken.';
 
   mascotToggle.onclick=()=>{
     const open=mascotPanel.hidden;
@@ -29,8 +24,7 @@
       unlocked=true;
       wrongAttempts=0;
       localStorage.setItem('stone-oracle-unlocked','true');
-      mascotSpeech.textContent='The ancient gears awaken. Stockfish may now be enabled.';
-      stockfishToggle.disabled=false;
+      mascotSpeech.textContent='The ancient gears awaken.';
       codeInput.value='';
       createStockfishButton();
       vanishOracle();
@@ -117,20 +111,15 @@
         engine.postMessage('uci');
         engine.postMessage('isready');
       }
-      stockfishToggle.textContent='Disable Stockfish suggestions';
-      stockfishStatus.textContent='Stockfish is calculating the best move.';
       requestSuggestion();
       const arrowButton=document.getElementById('stockfishArrowButton');
-      if(arrowButton)arrowButton.textContent='Disable Stockfish arrows';
+      if(arrowButton)arrowButton.textContent='Disable arrows';
     }else{
       clearArrows();
-      stockfishToggle.textContent='Enable Stockfish suggestions';
-      stockfishStatus.textContent='Stockfish suggestions disabled.';
       const arrowButton=document.getElementById('stockfishArrowButton');
-      if(arrowButton)arrowButton.textContent='Enable Stockfish arrows';
+      if(arrowButton)arrowButton.textContent='Enable arrows';
     }
   }
-  stockfishToggle.onclick=toggleStockfish;
 
   function vanishOracle(){
     const oracle=document.getElementById('stoneMascot');
@@ -153,7 +142,7 @@
     button.id='stockfishArrowButton';
     button.className='stockfish-arrow-button';
     button.type='button';
-    button.textContent='Enable Stockfish arrows';
+    button.textContent='Enable arrows';
     button.onclick=toggleStockfish;
     document.body.appendChild(button);
   }
