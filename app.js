@@ -534,6 +534,50 @@ function allMoves(t){
   return out;
 }
 
+function positionKey(position,sideToMove,enPassantPosition=null){
+  const rows=[];
+  for(let r=0;r<8;r++){
+    let empty=0,row='';
+    for(let c=0;c<8;c++){
+      const piece=position[r][c];
+      if(!piece){empty++;continue;}
+      if(empty){row+=empty;empty=0;}
+      row+=(piece.type==='w'?piece.piece.toUpperCase():piece.piece);
+    }
+    if(empty)row+=empty;
+    rows.push(row);
+  }
+  let rights='';
+  const whiteKing=position[7][4],blackKing=position[0][4];
+  if(whiteKing?.type==='w'&&whiteKing.piece==='k'&&!whiteKing.moved){
+    const rook=position[7][7];
+    if(rook?.type==='w'&&rook.piece==='r'&&!rook.moved)rights+='K';
+    const queenRook=position[7][0];
+    if(queenRook?.type==='w'&&queenRook.piece==='r'&&!queenRook.moved)rights+='Q';
+  }
+  if(blackKing?.type==='b'&&blackKing.piece==='k'&&!blackKing.moved){
+    const rook=position[0][7];
+    if(rook?.type==='b'&&rook.piece==='r'&&!rook.moved)rights+='k';
+    const queenRook=position[0][0];
+    if(queenRook?.type==='b'&&queenRook.piece==='r'&&!queenRook.moved)rights+='q';
+  }
+  const ep=enPassantPosition?`${String.fromCharCode(97+enPassantPosition.c)}${enPassantPosition.pawnRow===3?6:3}`:'-';
+  return `${rows.join('/')} ${sideToMove} ${rights||'-'} ${ep}`;
+}
+
+function isThreefoldRepetition(){
+  const counts=new Map();
+  counts.set(positionKey(makeBoard(),'w'),1);
+  for(let i=1;i<history.length;i++){
+    const snapshot=history[i];
+    const key=positionKey(snapshot.board,snapshot.turn,snapshot.enPassant);
+    counts.set(key,(counts.get(key)||0)+1);
+  }
+  const finalKey=positionKey(board,turn,enPassant);
+  counts.set(finalKey,(counts.get(finalKey)||0)+1);
+  return (counts.get(finalKey)||0)>=3;
+}
+
 function updateStatus(){
   const moves=allMoves(turn),check=inCheck(board,turn);
   if(!moves.length){
@@ -554,6 +598,11 @@ function updateStatus(){
       setTimeout(()=>document.querySelector('.board-wrap')?.classList.remove(`winner-effect-${workshopState.equipped}`),2200);
       setTimeout(()=>document.querySelector('.board-wrap')?.classList.remove('winner-flash'),1800);
     }
+  }else if(isThreefoldRepetition()){
+    gameOver=true;
+    messageEl.textContent='Draw by repetition';
+    document.getElementById('winnerText').textContent='Draw by repetition';
+    document.getElementById('winOverlay').classList.add('show');
   }else{
     messageEl.textContent=check?'Check':'Choose a piece';
     if(check){showCheckFlash();}
