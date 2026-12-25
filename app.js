@@ -22,12 +22,25 @@ const EFFECTS=[
   {id:'nature',name:'Wild Growth',price:45,icon:'🌿',preview:'nature',description:'Leaves, vines, and emerald victory aura.'}
 ];
 const workshopState=JSON.parse(localStorage.getItem('effects-workshop')||'{"balance":120,"owned":["classic"],"equipped":"classic"}');
+const SKIN_PACKS=[
+  {id:'classic',name:'Classic Table',price:0,piece:'♞',pieceColor:'#263746',light:'#eddfc3',dark:'#7891a8',description:'Original arcade board and pieces.'},
+  {id:'fire',name:'Inferno Crown',price:90,piece:'♜',pieceColor:'#ffb23f',light:'#ffe7bb',dark:'#bd3b24',description:'Ember-red board and molten-gold pieces.'},
+  {id:'rainbow',name:'Prism Parade',price:120,piece:'♛',pieceColor:'#b5ffeb',light:'#ffe9a8',dark:'#55c6f2',description:'Candy-bright board and prismatic pieces.'},
+  {id:'nova',name:'Nova Legion',price:150,piece:'♚',pieceColor:'#c7b9ff',light:'#dcd7ff',dark:'#3e3172',description:'Deep-space board and luminous violet pieces.'},
+  {id:'ice',name:'Frostbourne',price:110,piece:'♝',pieceColor:'#dff8ff',light:'#dff8ff',dark:'#548daa',description:'Crystal-blue board and frozen-glass pieces.'},
+  {id:'nature',name:'Verdant Wilds',price:100,piece:'♟',pieceColor:'#b6e88a',light:'#d8efca',dark:'#39734f',description:'Forest board and enchanted leaf pieces.'},
+  {id:'gold',name:'Golden Dynasty',price:175,piece:'♕',pieceColor:'#ffe69a',light:'#f7e5ad',dark:'#8b672d',description:'Royal gold board and dynasty pieces.'}
+];
+const skinState=JSON.parse(localStorage.getItem('skins-workshop')||'{"owned":["classic"],"equipped":"classic"}');
 function saveWorkshop(){localStorage.setItem('effects-workshop',JSON.stringify(workshopState));}
+function saveSkins(){localStorage.setItem('skins-workshop',JSON.stringify(skinState));}
 function updateChessPoints(){
   const hud=document.getElementById('chessPointsHud');
   const shop=document.getElementById('chessPointsShop');
   if(hud)hud.textContent=workshopState.balance;
   if(shop)shop.textContent=workshopState.balance;
+  const skinsPoints=document.getElementById('skinsChessPoints');
+  if(skinsPoints)skinsPoints.textContent=workshopState.balance;
 }
 
 function workshopEffectEffect(){ 
@@ -194,6 +207,14 @@ function reset(){
   render(true);
   updateStatus();
   updateChessPoints();
+  applySkin();
+}
+
+function applySkin(){
+  const wrap=document.querySelector('.board-wrap');
+  if(!wrap)return;
+  wrap.classList.remove(...SKIN_PACKS.map(p=>`skin-${p.id}`));
+  wrap.classList.add(`skin-${skinState.equipped}`);
 }
 
 function render(initial=false){
@@ -568,6 +589,35 @@ function buyEffect(effect){
     return;
   }
   workshopState.balance-=effect.price;workshopState.owned.push(effect.id);workshopState.equipped=effect.id;saveWorkshop();renderWorkshop();
+}
+const skinsPanel=document.getElementById('skinsWorkshopPanel');
+document.getElementById('skinsWorkshopBtn').onclick=()=>{skinsPanel.classList.add('show');renderSkins();};
+document.getElementById('skinsWorkshopClose').onclick=()=>skinsPanel.classList.remove('show');
+function renderSkins(){
+  updateChessPoints();
+  const shop=document.getElementById('skinsShop');shop.innerHTML='';
+  SKIN_PACKS.forEach(pack=>{
+    const owned=skinState.owned.includes(pack.id);
+    const card=document.createElement('div');
+    card.className=`skin-card${skinState.equipped===pack.id?' selected':''}`;
+    card.innerHTML=`<div class="skin-preview" style="--skin-light:${pack.light};--skin-dark:${pack.dark};--skin-piece:${pack.pieceColor}">${Array.from({length:8},(_,i)=>`<i><span>${pack.piece}</span></i>`).join('')}</div><h3>${pack.name}</h3><p>${pack.description}</p>`;
+    const button=document.createElement('button');
+    if(skinState.equipped===pack.id){button.textContent='Equipped';button.className='equip';}
+    else if(owned){button.textContent='Equip pack';button.onclick=()=>{skinState.equipped=pack.id;saveSkins();applySkin();renderSkins();};}
+    else{button.textContent=`Buy pack · ${pack.price} CP`;button.onclick=()=>buySkinPack(pack);}
+    card.appendChild(button);shop.appendChild(card);
+  });
+}
+function buySkinPack(pack){
+  if(workshopState.balance<pack.price){
+    updateChessPoints();
+    const points=document.getElementById('skinsChessPoints');
+    if(points)points.textContent=`${workshopState.balance} — not enough CP`;
+    return;
+  }
+  workshopState.balance-=pack.price;
+  skinState.owned.push(pack.id);skinState.equipped=pack.id;
+  saveWorkshop();saveSkins();applySkin();renderSkins();updateChessPoints();
 }
 document.getElementById('soundBtn').onclick=e=>{
   unlockAudio();
