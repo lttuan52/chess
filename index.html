@@ -71,15 +71,10 @@
     <div class="modal-card">
       <button class="modal-close" id="authClose" aria-label="Close">×</button>
       <p class="eyebrow">CHECKMATE ARCADE</p>
-      <h2 id="authTitle">Sign in</h2>
-      <form id="authForm">
-        <input id="authEmail" type="email" placeholder="Email" required>
-        <input id="authPassword" type="password" placeholder="Password (8+ characters)" minlength="8" required>
-        <input id="authUsername" placeholder="Username" minlength="3">
-        <button type="submit" id="authSubmit">Sign in</button>
-      </form>
-      <p id="authMessage" class="auth-message"></p>
-      <button id="authSwitch" class="text-button">Create an account</button>
+      <h2>Sign in with Google</h2>
+      <div id="googleSignIn"></div>
+      <p id="authMessage" class="auth-message">Add your Google OAuth web client ID to google-config.js.</p>
+      <div id="signedInUser"></div>
     </div>
   </div>
   <div id="onlinePanel" class="modal">
@@ -87,13 +82,12 @@
       <button class="modal-close" id="onlineClose" aria-label="Close">×</button>
       <p class="eyebrow">ONLINE PLAY</p>
       <h2>Players</h2>
-      <div id="onlineStatus" class="auth-message">Configure Supabase to connect.</div>
-      <button id="randomMatchBtn" class="primary-button">Find random opponent</button>
-      <div id="playersList" class="players-list"></div>
+      <div id="onlineStatus" class="auth-message">Google sign-in is available, but Google Identity Services alone cannot provide a cross-device player lobby or game server.</div>
     </div>
   </div>
-  <script src="supabase-config.js"></script>
+  <script src="google-config.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="app.js"></script>
-  <script type="module" src="online.js"></script>
+  <script src="google-auth.js"></script>
 </body>
 </html>

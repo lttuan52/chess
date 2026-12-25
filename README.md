@@ -1,6 +1,6 @@
 # Checkmate Arcade
 
-Static chess web app with bots, local play, and Supabase-backed online play.
+Static chess web app with bots, local play, and Google Identity Services sign-in.
 
 ## Run locally
 
@@ -13,18 +13,12 @@ python -m http.server 8765
 
 Then open `http://localhost:8765`.
 
-## Enable online accounts and multiplayer
+## Enable Google sign-in
 
-1. Create a Supabase project.
-2. In Supabase SQL Editor, run `supabase.sql`.
-3. In Authentication settings, enable Email/Password. Disable email confirmation only if desired for quick testing.
-4. Copy the project URL and public anon key into `supabase-config.js`.
-5. Serve the app over HTTPS or localhost.
+1. Create an OAuth 2.0 Web application client in Google Cloud Console.
+2. Add the app origin (for example `http://localhost:8765`) to Authorized JavaScript origins.
+3. Paste the client ID into `google-config.js`.
+4. Serve the app over HTTPS or localhost.
 
-Never place the `service_role` key in this frontend.
-
-## Multiplayer
-
-- Sign up or sign in from **Online**.
-- Challenge an online player, or use **Find random opponent**.
-- The app creates a shared `games` row and synchronizes moves over Supabase Realtime.
+Google Identity Services provides sign-in in this mode, but it does not provide a
+cross-device accounts database, player lobby, matchmaking, or game server.
