@@ -190,8 +190,16 @@ function showBrilliantCinematic(){
     const el=document.createElement('div');el.className='scared-piece';el.textContent=piece;el.style.left=left;el.style.top=top;overlay.appendChild(el);
   });
   document.body.appendChild(overlay);
-  requestAnimationFrame(()=>{overlay.classList.add('show','shaking');playWinSound();});
-  setTimeout(()=>overlay.classList.remove('shaking'),800);
+  requestAnimationFrame(()=>{overlay.classList.add('show');playWinSound();});
+  setTimeout(()=>{
+    overlay.classList.add('shaking','shatter');
+    document.querySelector('.board-wrap')?.classList.add('brilliant-board-shake','brilliant-board-scared');
+  },900);
+  setTimeout(()=>overlay.classList.remove('shaking'),1650);
+  setTimeout(()=>{
+    overlay.classList.remove('shatter');
+    document.querySelector('.board-wrap')?.classList.remove('brilliant-board-shake','brilliant-board-scared');
+  },1900);
   setTimeout(()=>overlay.classList.add('out'),2100);
   setTimeout(()=>overlay.remove(),2500);
 }
