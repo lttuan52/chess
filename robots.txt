@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lttuan52.github.io/chess/sitemap.xml
