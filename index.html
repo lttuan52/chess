@@ -100,9 +100,18 @@
     <div class="modal-card">
       <button class="modal-close" id="authClose" aria-label="Close">×</button>
       <p class="eyebrow">CHECKMATE ARCADE</p>
-      <h2>Sign in with Google</h2>
+      <h2>Create account or sign in</h2>
+      <form id="localAuthForm" class="local-auth-form">
+        <label for="localAuthName">Username</label>
+        <input id="localAuthName" name="username" autocomplete="username" minlength="3" maxlength="20" required>
+        <label for="localAuthPin">PIN (4-12 numbers)</label>
+        <input id="localAuthPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,12}" autocomplete="current-password" required>
+        <button id="localAuthSubmit" type="submit">Create account</button>
+      </form>
+      <button id="localAuthMode" class="text-button" type="button">Already have an account? Sign in</button>
+      <div class="auth-divider"><span>or</span></div>
       <div id="googleSignIn"></div>
-      <p id="authMessage" class="auth-message">Add your Google OAuth web client ID to google-config.js.</p>
+      <p id="authMessage" class="auth-message">Create a local account or sign in with Google.</p>
       <div id="signedInUser"></div>
     </div>
   </div>
