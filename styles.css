@@ -221,6 +221,10 @@ button { border:0; cursor:pointer; font:700 12px "DM Sans",sans-serif; }
 .effect-preview.cosmic { background:radial-gradient(circle,#7b5cff,#17142e 55%,#060712); color:#fff; text-shadow:0 0 16px #a6dfff; }
 .effect-preview.ice { background:linear-gradient(135deg,#dff8ff,#63b6d8,#7a73cf); color:white; text-shadow:0 0 12px #fff; }
 .effect-preview.nature { background:linear-gradient(135deg,#103c2f,#3ea66b,#9ed36a); color:#eaffdc; }
+.effect-preview { height:116px; overflow:hidden; position:relative; font-size:58px; text-shadow:0 0 12px currentColor,0 8px 10px #0008; }
+.effect-preview::before { content:""; position:absolute; width:58px; height:58px; border:3px solid currentColor; border-radius:50%; opacity:.28; animation:effectPreviewPulse 1.8s ease-in-out infinite; }
+.effect-preview::after { content:"✦ ·  ✦  · ✦"; position:absolute; inset:auto 8px 5px; font-size:10px; letter-spacing:12px; opacity:.65; }
+@keyframes effectPreviewPulse { 50% { transform:scale(1.65); opacity:.08; } }
 .effect-card h3 { margin:4px 0 2px; }
 .effect-card p { min-height:36px; margin:4px 0 10px; color:#6d747b; font-size:12px; }
 .effect-card button { width:100%; background:#263746; color:white; border-radius:8px; padding:9px; }
