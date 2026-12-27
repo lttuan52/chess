@@ -153,6 +153,11 @@ button { border:0; cursor:pointer; font:700 12px "DM Sans",sans-serif; }
 .modal-card { position:relative; width:min(420px,90vw); background:var(--cream); border-radius:18px; padding:32px; box-shadow:0 24px 70px #0007; }
 .modal-card h2 { margin:5px 0 20px; font:600 28px "Oswald",sans-serif; }
 .modal-close { position:absolute; right:14px; top:10px; background:transparent; font-size:26px; color:#555; }
+.promotion-modal { z-index:700; }
+.promotion-card { width:min(520px,92vw); text-align:center; }
+.promotion-choices { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.promotion-choice { min-height:82px; border:2px solid #d5cebf; border-radius:14px; background:white; font-size:52px; line-height:1; }
+.promotion-choice:hover { border-color:var(--orange); transform:translateY(-3px); }
 #authForm { display:grid; gap:10px; }
 #authForm input { border:1px solid #d5cebf; border-radius:9px; padding:12px; font:600 14px "DM Sans",sans-serif; }
 #authForm button,.primary-button { background:var(--orange); color:white; border-radius:9px; padding:12px; font-weight:800; }

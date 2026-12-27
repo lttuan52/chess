@@ -9,6 +9,7 @@ const turnDot=document.getElementById('turnDot');
 const messageEl=document.getElementById('gameMessage');
 
 let board,turn,selected,legalMoves,history,enPassant,gameOver,mode='local',botSide='b';
+let preMove=null;
 let soundEnabled=true,audioContext=null,audioUnlocked=false;
 let suppressMoveEvent=false;
 const reviewMoves=[];
@@ -318,7 +319,7 @@ const inBounds=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
 const enemy=t=>t==='w'?'b':'w';
 
 function reset(){
-  board=makeBoard(); turn='w'; selected=null; legalMoves=[]; history=[]; enPassant=null; gameOver=false;
+  board=makeBoard(); turn='w'; selected=null; legalMoves=[]; preMove=null; history=[]; enPassant=null; gameOver=false;
   reviewMoves.length=0;
   reviewPositions=[];
   reviewIndex=-1;
@@ -361,14 +362,26 @@ function render(initial=false){
 }
 
 function onSquare(e){
-  if(gameOver||(mode==='bot'&&turn===botSide))return;
-  if(mode==='online'&&turn!==window.onlineColor)return;
+  if(gameOver)return;
   const square=e.currentTarget,r=+square.dataset.r,c=+square.dataset.c,p=board[r][c];
+  const premovePhase=(mode==='bot'&&turn===botSide)||(mode==='online'&&turn!==window.onlineColor);
+  if(mode==='bot'&&!premovePhase&&turn===botSide)return;
+  if(mode==='bot'&&premovePhase){
+    if(p&&p.type!==(botSide==='b'?'w':'b'))return;
+  }
+  if(mode==='online'&&premovePhase&&p&&p.type!==window.onlineColor)return;
   if(selected){
     const move=legalMoves.find(m=>m.r===r&&m.c===c);
-    if(move){makeMove(selected.r,selected.c,r,c,move);return;}
+    if(move){
+      if(premovePhase){
+        preMove={fr:selected.r,fc:selected.c,tr:r,tc:c,move,side:(mode==='bot'?(botSide==='b'?'w':'b'):window.onlineColor)};
+        selected=null;legalMoves=[];highlight();messageEl.textContent='Premove set';
+      }else makeMove(selected.r,selected.c,r,c,move);
+      return;
+    }
   }
-  if(p&&p.type===turn){
+  const selectableType=premovePhase?(mode==='bot'?(botSide==='b'?'w':'b'):window.onlineColor):turn;
+  if(p&&p.type===selectableType){
     selected={r,c};legalMoves=pseudoMoves(r,c).filter(m=>isLegal(r,c,m));
     highlight();messageEl.textContent='Choose a destination';
   }else{selected=null;legalMoves=[];highlight();}
@@ -384,8 +397,29 @@ function highlight(){
   });
 }
 
-function makeMove(fr,fc,tr,tc,move){
+function openPromotion(type,callback){
+  const modal=document.getElementById('promotionModal');
+  const choices=document.getElementById('promotionChoices');
+  choices.innerHTML='';
+  ['q','r','b','n'].forEach(piece=>{
+    const button=document.createElement('button');
+    button.type='button';button.className='promotion-choice';
+    button.textContent=GLYPHS[type][piece];
+    button.onclick=()=>{
+      modal.classList.remove('show');modal.setAttribute('aria-hidden','true');
+      callback(piece);
+    };
+    choices.appendChild(button);
+  });
+  modal.classList.add('show');modal.setAttribute('aria-hidden','false');
+}
+
+function makeMove(fr,fc,tr,tc,move,promotion=null){
   const moving=board[fr][fc];
+  if(moving?.piece==='p'&&(tr===0||tr===7)&&!promotion){
+    openPromotion(moving.type,piece=>makeMove(fr,fc,tr,tc,move,piece));
+    return;
+  }
   const captured=move.enPassant?board[fr][tc]:board[tr][tc];
   const sourceSquare=boardEl.querySelector(`[data-r="${fr}"][data-c="${fc}"]`);
   const sourceRect=sourceSquare?.getBoundingClientRect();
@@ -402,7 +436,7 @@ function makeMove(fr,fc,tr,tc,move){
   }
   enPassant=null;
   if(moving.piece==='p'&&Math.abs(tr-fr)==2)enPassant={r:(tr+fr)/2,c:fc,pawnRow:tr};
-  if(moving.piece==='p'&&(tr===0||tr===7))moving.piece='q';
+  if(promotion)moving.piece=promotion;
   reviewPositions.push(clone(board));
   liveBoardSnapshot=clone(board);
 
@@ -429,6 +463,10 @@ function makeMove(fr,fc,tr,tc,move){
     addHistory(fr,fc,tr,tc,moving,captured);
     updateStatus();
     if(mode==='bot'&&turn===botSide)setTimeout(botMove,550);
+    else if(preMove&&turn===preMove.side){
+      const pending=preMove;preMove=null;
+      setTimeout(()=>makeMove(pending.fr,pending.fc,pending.tr,pending.tc,pending.move),80);
+    }
   },captured?180:0);
 }
 
