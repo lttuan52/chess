@@ -18,7 +18,29 @@
 
   codeForm.addEventListener('submit',event=>{
     event.preventDefault();
-    if(codeInput.value.trim().toUpperCase()=== 'JUSTINISTHEBESTCHESSPLAYERLOL'){
+    const enteredCode=codeInput.value.trim().toUpperCase();
+    const pointCodes={
+      'STONE100':100,
+      'ORACLE250':250,
+      'ANCIENT500':500
+    };
+    if(Object.prototype.hasOwnProperty.call(pointCodes,enteredCode)){
+      const redeemed=JSON.parse(localStorage.getItem('stone-oracle-redeemed')||'[]');
+      if(redeemed.includes(enteredCode)){
+        mascotSpeech.textContent='That relic has already yielded its points.';
+        codeInput.value='';
+        return;
+      }
+      workshopState.balance+=pointCodes[enteredCode];
+      saveWorkshop();
+      updateChessPoints();
+      redeemed.push(enteredCode);
+      localStorage.setItem('stone-oracle-redeemed',JSON.stringify(redeemed));
+      mascotSpeech.textContent=`The stone grants ${pointCodes[enteredCode]} Chess Points.`;
+      codeInput.value='';
+      return;
+    }
+    if(enteredCode=== 'JUSTINISTHEBESTCHESSPLAYERLOL'){
       unlocked=true;
       wrongAttempts=0;
       mascotSpeech.textContent='The ancient gears awaken.';
