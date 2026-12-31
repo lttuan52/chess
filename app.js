@@ -723,8 +723,18 @@ function rateMove(fr,fc,tr,tc,moving,captured){
   const destinationAttacked=attacked(board,tr,tc,opposing);
   const centerDistance=Math.abs(tr-3.5)+Math.abs(tc-3.5);
 
-  if(isMate)return 'Brilliant!!';
-  if(materialDelta>=650&&captured)return 'Brilliant!!';
+  const sacrificeLost=PIECE_VALUE[moving.piece]||0;
+  const isSacrifice=sacrificeLost>=300&&destinationAttacked;
+  let futureScore=0;
+  if(isSacrifice){
+    const saved=clone(board),savedEnPassant=enPassant;
+    futureScore=search(turn,2,side);
+    board=saved;enPassant=savedEnPassant;
+  }
+  const sacrificeWorks=isSacrifice&&futureScore>0&&futureScore>beforeScore+100;
+  if(sacrificeWorks&&(isMate||givesCheck||futureScore>beforeScore+250))return 'Brilliant!!';
+  if(isMate)return 'Best';
+  if(materialDelta>=650&&captured)return 'Great';
   if(materialDelta>=300)return 'Great';
   if(destinationAttacked&&materialDelta<=-300)return 'Blunder';
   if(destinationAttacked&&materialDelta<=-150)return 'Mistake';
