@@ -1,0 +1,139 @@
+const express=require('express');
+const http=require('http');
+const crypto=require('crypto');
+const fs=require('fs');
+const path=require('path');
+const {Server}=require('socket.io');
+
+const app=express();
+const server=http.createServer(app);
+const io=new Server(server);
+const root=__dirname;
+const dataDir=path.join(root,'data');
+const dbFile=path.join(dataDir,'database.json');
+fs.mkdirSync(dataDir,{recursive:true});
+
+const emptyDb={users:{},friends:{},friendRequests:{},challenges:{},games:{},notifications:{}};
+function loadDb(){try{return {...emptyDb,...JSON.parse(fs.readFileSync(dbFile,'utf8'))};}catch{return structuredClone(emptyDb);}}
+let db=loadDb();
+let writeChain=Promise.resolve();
+function saveDb(){writeChain=writeChain.then(()=>fs.promises.writeFile(dbFile,JSON.stringify(db,null,2)));return writeChain;}
+function hashPassword(password,salt){return crypto.pbkdf2Sync(password,salt,120000,32,'sha256').toString('hex');}
+function token(){return crypto.randomBytes(32).toString('hex');}
+const sessions=new Map();
+
+app.use(express.json({limit:'100kb'}));
+function publicUser(name){return {name};}
+function auth(req,res,next){
+  const session=(req.headers.authorization||'').replace(/^Bearer\s+/,'');
+  const name=sessions.get(session);
+  if(!name)return res.status(401).json({error:'Sign in required.'});
+  req.user=name;next();
+}
+
+app.post('/api/auth/register',(req,res)=>{
+  const name=String(req.body.name||'').trim();
+  const password=String(req.body.password||'');
+  if(name.length<1||name.length>20||!password)return res.status(400).json({error:'Enter a username and password.'});
+  if(Object.values(db.users).some(user=>user.name.toLowerCase()===name.toLowerCase()))return res.status(409).json({error:'Username already exists.'});
+  const salt=crypto.randomBytes(16).toString('hex');
+  db.users[name]={name,salt,passwordHash:hashPassword(password,salt)};
+  db.friends[name]=[];db.friendRequests[name]=[];db.challenges[name]=[];db.notifications[name]=[];
+  const session=token();sessions.set(session,name);saveDb();
+  res.json({token:session,user:publicUser(name)});
+});
+
+app.post('/api/auth/login',(req,res)=>{
+  const name=String(req.body.name||'').trim();
+  const password=String(req.body.password||'');
+  const user=Object.values(db.users).find(item=>item.name.toLowerCase()===name.toLowerCase());
+  if(!user||hashPassword(password,user.salt)!==user.passwordHash)return res.status(401).json({error:'Account not found or incorrect password.'});
+  const session=token();sessions.set(session,user.name);res.json({token:session,user:publicUser(user.name)});
+});
+
+app.post('/api/auth/logout',auth,(req,res)=>{for(const [session,name] of sessions)if(name===req.user)sessions.delete(session);res.json({ok:true});});
+app.get('/api/me',auth,(req,res)=>res.json({user:publicUser(req.user)}));
+app.get('/api/users',auth,(req,res)=>{
+  const query=String(req.query.q||'').toLowerCase();
+  const users=Object.values(db.users).map(user=>user.name).filter(name=>name!==req.user&&name.toLowerCase().includes(query));
+  res.json({users});
+});
+
+app.get('/api/social',auth,(req,res)=>{
+  res.json({
+    friends:db.friends[req.user]||[],
+    friendRequests:(db.friendRequests[req.user]||[]).filter(request=>request.status==='pending'),
+    challenges:(db.challenges[req.user]||[]).filter(challenge=>challenge.status==='pending'),
+    notifications:db.notifications[req.user]||[]
+  });
+});
+
+app.post('/api/friends/request',auth,(req,res)=>{
+  const to=String(req.body.name||'');
+  if(!db.users[to]||to===req.user)return res.status(400).json({error:'Player not found.'});
+  db.friendRequests[to]=(db.friendRequests[to]||[]).filter(request=>request.from!==req.user);
+  db.friendRequests[to].push({from:req.user,status:'pending',createdAt:Date.now()});
+  db.notifications[to]=(db.notifications[to]||[]);db.notifications[to].push({id:token(),type:'friend_request',from:req.user,read:false,createdAt:Date.now()});
+  saveDb();io.to(to).emit('notification',{type:'friend_request',from:req.user});res.json({ok:true});
+});
+
+app.post('/api/friends/respond',auth,(req,res)=>{
+  const from=String(req.body.name||'');
+  const accepted=req.body.accepted===true;
+  db.friendRequests[req.user]=(db.friendRequests[req.user]||[]).filter(request=>request.from!==from);
+  if(accepted){
+    db.friends[req.user]=(db.friends[req.user]||[]);db.friends[from]=(db.friends[from]||[]);
+    if(!db.friends[req.user].includes(from))db.friends[req.user].push(from);
+    if(!db.friends[from].includes(req.user))db.friends[from].push(req.user);
+  }
+  db.notifications[req.user]=(db.notifications[req.user]||[]).map(item=>item.from===from&&item.type==='friend_request'?{...item,read:true}:item);
+  saveDb();res.json({ok:true,friends:db.friends[req.user]||[]});
+});
+
+app.post('/api/challenges',auth,(req,res)=>{
+  const to=String(req.body.name||'');
+  if(!db.users[to]||to===req.user)return res.status(400).json({error:'Player not found.'});
+  const challenge={id:token(),from:req.user,to,status:'pending',createdAt:Date.now()};
+  db.challenges[to]=(db.challenges[to]||[]).filter(item=>item.status==='pending'||item.from!==req.user);
+  db.challenges[to].push(challenge);db.notifications[to]=(db.notifications[to]||[]);
+  db.notifications[to].push({id:token(),type:'challenge',from:req.user,challengeId:challenge.id,read:false,createdAt:Date.now()});
+  saveDb();io.to(to).emit('notification',{type:'challenge',from:req.user,challengeId:challenge.id});res.json({challenge});
+});
+
+app.post('/api/challenges/respond',auth,(req,res)=>{
+  const id=String(req.body.id||'');
+  const accepted=req.body.accepted===true;
+  let challenge;
+  for(const name of Object.keys(db.challenges)){challenge=(db.challenges[name]||[]).find(item=>item.id===id);if(challenge)break;}
+  if(!challenge||challenge.to!==req.user)return res.status(404).json({error:'Challenge not found.'});
+  challenge.status=accepted?'accepted':'declined';
+  const gameId=accepted?token():null;
+  if(accepted)db.games[gameId]={id:gameId,white:challenge.to,black:challenge.from,moves:[]};
+  saveDb();
+  io.to(challenge.from).emit('challenge-response',{id,accepted,gameId});
+  io.to(challenge.to).emit('challenge-response',{id,accepted,gameId});
+  res.json({accepted,gameId});
+});
+
+app.post('/api/notifications/read',auth,(req,res)=>{db.notifications[req.user]=(db.notifications[req.user]||[]).map(item=>({...item,read:true}));saveDb();res.json({ok:true});});
+
+io.use((socket,next)=>{
+  const name=sessions.get(socket.handshake.auth.token);
+  if(!name)return next(new Error('Authentication required'));
+  socket.user=name;next();
+});
+io.on('connection',socket=>{
+  socket.join(socket.user);
+  socket.on('game:join',gameId=>{if(db.games[gameId])socket.join(gameId);});
+  socket.on('game:move',(gameId,move)=>{
+    if(!db.games[gameId])return;
+    db.games[gameId].moves.push(move);
+    socket.to(gameId).emit('game:move',move);
+  });
+});
+
+app.use(express.static(root,{index:'index.html'}));
+app.get(/.*/,(_req,res)=>res.sendFile(path.join(root,'index.html')));
+
+const port=process.env.PORT||8765;
+server.listen(port,()=>console.log(`Checkmate Arcade listening on http://localhost:${port}`));

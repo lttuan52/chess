@@ -13,8 +13,17 @@ python -m http.server 8765
 
 Then open `http://localhost:8765`.
 
-## Accounts and social features
+## Run the standalone server
 
-Accounts, friends, and challenge records use browser local storage. They are available
-in the same browser/profile and do not synchronize across devices. Cross-device accounts,
-player presence, matchmaking, and challenges require a server/database.
+```powershell
+npm install
+npm start
+```
+
+Open `http://localhost:8765`. Accounts, search, friend requests, notifications,
+challenges, and real-time game rooms are handled by this Chess Arcade server. No
+Firebase or Supabase project is required.
+
+The included JSON database is stored in `data/database.json`. For a public deployment,
+run this entire Node app on one Node-compatible host and use HTTPS. Before deployment,
+replace or back up the JSON database appropriately for the host's persistent storage.
