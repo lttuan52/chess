@@ -449,7 +449,7 @@ function makeMove(fr,fc,tr,tc,move,promotion=null){
   }
   playMoveSound(Boolean(captured),Boolean(move.castle));
   if(!suppressMoveEvent&&mode==='online'){
-    window.dispatchEvent(new CustomEvent('chess-local-move',{detail:{fr,fc,tr,tc,move}}));
+    window.dispatchEvent(new CustomEvent('chess-local-move',{detail:{fr,fc,tr,tc,move,promotion}}));
   }
   selected=null;legalMoves=[];
   setTimeout(()=>{
@@ -943,7 +943,16 @@ function botMove(){
     }
     m=candidates[Math.floor(Math.random()*candidates.length)];
   }
-  makeMove(m.fr,m.fc,m.r,m.c,m);
+  const promotion=(board[m.fr]?.[m.fc]?.piece==='p'&&(m.r===0||m.r===7))?botPromotionChoice():null;
+  makeMove(m.fr,m.fc,m.r,m.c,m,promotion);
+}
+
+function botPromotionChoice(){
+  const roll=Math.random()*100;
+  if(roll<70)return'q';
+  if(roll<82)return'r';
+  if(roll<91)return'b';
+  return'n';
 }
 
 document.getElementById('resetBtn').onclick=reset;
@@ -1034,7 +1043,7 @@ window.addEventListener('chess-set-local',()=>{
 window.addEventListener('chess-remote-move',e=>{
   if(gameOver)return;
   suppressMoveEvent=true;
-  makeMove(e.detail.fr,e.detail.fc,e.detail.tr,e.detail.tc,e.detail.move||{});
+  makeMove(e.detail.fr,e.detail.fc,e.detail.tr,e.detail.tc,e.detail.move||{},e.detail.promotion||null);
   suppressMoveEvent=false;
 });
 reset();
