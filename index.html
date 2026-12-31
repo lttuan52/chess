@@ -99,6 +99,10 @@
       <button id="reviewClose">Exit review</button>
     </div>
     <div class="review-engine-note">Local position evaluation · not a full chess engine</div>
+    <div class="review-eval-wrap">
+      <span id="reviewEvalText">0.0</span>
+      <div id="reviewEvalBar" class="review-eval-bar"><i id="reviewEvalWhite"></i><b id="reviewEvalBlack"></b></div>
+    </div>
     <div class="review-summary">
       <div><span id="reviewAccuracy">0</span><small>Accuracy</small></div>
       <div><span id="reviewBrilliants">0</span><small>Brilliants</small></div>
@@ -113,6 +117,14 @@
     </div>
     <div id="reviewPosition" class="review-position">Starting position</div>
     <div class="review-moves" id="reviewMoves"></div>
+  </div>
+  <div id="mobileReviewNav" class="mobile-review-nav" aria-label="Review move navigation">
+    <button id="mobileReviewPrev" type="button" aria-label="Previous move">‹</button>
+    <div>
+      <span id="mobileReviewPosition">Starting position</span>
+      <div class="mobile-review-eval"><span id="mobileReviewEvalText">0.0</span><div id="mobileReviewEvalBar"><i id="mobileReviewEvalWhite"></i><b id="mobileReviewEvalBlack"></b></div></div>
+    </div>
+    <button id="mobileReviewNext" type="button" aria-label="Next move">›</button>
   </div>
   <div id="authModal" class="modal">
     <div class="modal-card">

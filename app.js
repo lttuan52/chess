@@ -773,6 +773,7 @@ function openReview(){
   reviewIndex=reviewPositions.length-1;
   const panel=document.getElementById('reviewPanel');
   panel.classList.add('show');panel.setAttribute('aria-hidden','false');
+  document.body.classList.add('review-mode');
   renderReview();showReviewPosition(reviewIndex);
 }
 function playReviewRatingCinematic(rating,move){
@@ -782,6 +783,7 @@ function playReviewRatingCinematic(rating,move){
 function closeReview(){
   const panel=document.getElementById('reviewPanel');
   panel.classList.remove('show');panel.setAttribute('aria-hidden','true');
+  document.body.classList.remove('review-mode');
   if(liveBoardSnapshot){board=clone(liveBoardSnapshot);render(true);}
   reviewFlipped=false;
   const boardEl=document.getElementById('board');if(boardEl)boardEl.style.transform='';
@@ -823,6 +825,22 @@ function showReviewPosition(index){
   document.querySelectorAll('.review-row').forEach((row,i)=>row.classList.toggle('active',i===reviewIndex-1));
   if(reviewIndex>0)document.querySelectorAll('.review-row')[reviewIndex-1]?.scrollIntoView({block:'nearest'});
   applyReviewFlip();
+  updateReviewEvaluation();
+}
+function updateReviewEvaluation(){
+  const score=evaluateForBot('w');
+  const whitePercent=Math.round(50+Math.tanh(score/700)*50);
+  const label=score===0?'0.0':`${score>0?'+':''}${(score/100).toFixed(1)}`;
+  const white=document.getElementById('reviewEvalWhite');
+  const text=document.getElementById('reviewEvalText');
+  if(white)white.style.width=`${whitePercent}%`;
+  if(text)text.textContent=label;
+  const mobileWhite=document.getElementById('mobileReviewEvalWhite');
+  const mobileText=document.getElementById('mobileReviewEvalText');
+  if(mobileWhite)mobileWhite.style.width=`${whitePercent}%`;
+  if(mobileText)mobileText.textContent=label;
+  const mobilePos=document.getElementById('mobileReviewPosition');
+  if(mobilePos)mobilePos.textContent=reviewIndex===0?'Starting position':`Move ${reviewIndex}: ${reviewMoves[reviewIndex-1]?.notation||''}`;
 }
 function applyReviewFlip(){
   const boardEl=document.getElementById('board');
@@ -878,6 +896,8 @@ document.getElementById('reviewStart').onclick=()=>showReviewPosition(0);
 document.getElementById('reviewPrev').onclick=()=>showReviewPosition(reviewIndex-1);
 document.getElementById('reviewNext').onclick=()=>showReviewPosition(reviewIndex+1);
 document.getElementById('reviewEnd').onclick=()=>showReviewPosition(reviewPositions.length-1);
+document.getElementById('mobileReviewPrev').onclick=()=>showReviewPosition(reviewIndex-1);
+document.getElementById('mobileReviewNext').onclick=()=>showReviewPosition(reviewIndex+1);
 document.getElementById('reviewFlip').onclick=()=>{reviewFlipped=!reviewFlipped;applyReviewFlip();};
 document.getElementById('reviewPrev').addEventListener('click',()=>{
   const rating=reviewMoves[Math.max(0,reviewIndex-1)]?.rating;
