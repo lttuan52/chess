@@ -714,6 +714,7 @@ function rateMove(fr,fc,tr,tc,moving,captured){
   const before=history[history.length-1]?.board;
   if(!before||!moving)return 'Good';
   const side=moving.type;
+  const beforeEnPassant=history[history.length-1]?.enPassant||null;
   const beforeScore=materialScore(before,side);
   const afterScore=materialScore(board,side);
   const materialDelta=afterScore-beforeScore;
@@ -722,6 +723,21 @@ function rateMove(fr,fc,tr,tc,moving,captured){
   const isMate=givesCheck&&allMoves(opposing).length===0;
   const destinationAttacked=attacked(board,tr,tc,opposing);
   const centerDistance=Math.abs(tr-3.5)+Math.abs(tc-3.5);
+
+  const savedBoard=clone(board),savedEnPassant=enPassant;
+  const actualScore=search(turn,2,side);
+  board=clone(before);enPassant=beforeEnPassant;
+  const legal=allMoves(side);
+  let bestScore=-Infinity;
+  for(const move of legal){
+    const candidateBoard=clone(board),candidateEnPassant=enPassant;
+    applySearchMove(move);
+    const score=search(enemy(side),2,side);
+    board=candidateBoard;enPassant=candidateEnPassant;
+    if(score>bestScore)bestScore=score;
+  }
+  board=savedBoard;enPassant=savedEnPassant;
+  const evaluationLoss=bestScore-actualScore;
 
   const sacrificeLost=PIECE_VALUE[moving.piece]||0;
   const isSacrifice=sacrificeLost>=300&&destinationAttacked;
@@ -734,6 +750,9 @@ function rateMove(fr,fc,tr,tc,moving,captured){
   const sacrificeWorks=isSacrifice&&futureScore>0&&futureScore>beforeScore+100;
   if(sacrificeWorks&&(isMate||givesCheck||futureScore>beforeScore+250))return 'Brilliant!!';
   if(isMate)return 'Best';
+  if(evaluationLoss>=450)return 'Blunder';
+  if(evaluationLoss>=180)return 'Mistake';
+  if(evaluationLoss>=70)return 'Inaccuracy';
   if(materialDelta>=650&&captured)return 'Great';
   if(materialDelta>=300)return 'Great';
   if(destinationAttacked&&materialDelta<=-300)return 'Blunder';
