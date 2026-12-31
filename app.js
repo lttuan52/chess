@@ -738,6 +738,20 @@ function rateMove(fr,fc,tr,tc,moving,captured){
   }
   board=savedBoard;enPassant=savedEnPassant;
   const evaluationLoss=bestScore-actualScore;
+  const isDevelopment=(moving.piece==='n'||moving.piece==='b'||moving.piece==='p')
+    &&(fr===0||fr===1||fr===6||fr===7)
+    &&centerDistance<=3;
+  let inaccuracyThreshold=150,mistakeThreshold=350,blunderThreshold=700;
+  if(givesCheck){
+    inaccuracyThreshold=300;
+    mistakeThreshold=550;
+    blunderThreshold=900;
+  }
+  if(isDevelopment){
+    inaccuracyThreshold=300;
+    mistakeThreshold=600;
+    blunderThreshold=950;
+  }
 
   const sacrificeLost=PIECE_VALUE[moving.piece]||0;
   const isSacrifice=sacrificeLost>=300&&destinationAttacked;
@@ -750,9 +764,9 @@ function rateMove(fr,fc,tr,tc,moving,captured){
   const sacrificeWorks=isSacrifice&&futureScore>0&&futureScore>beforeScore+100;
   if(sacrificeWorks&&(isMate||givesCheck||futureScore>beforeScore+250))return 'Brilliant!!';
   if(isMate)return 'Best';
-  if(evaluationLoss>=450)return 'Blunder';
-  if(evaluationLoss>=180)return 'Mistake';
-  if(evaluationLoss>=70)return 'Inaccuracy';
+  if(evaluationLoss>=blunderThreshold)return 'Blunder';
+  if(evaluationLoss>=mistakeThreshold)return 'Mistake';
+  if(evaluationLoss>=inaccuracyThreshold)return 'Inaccuracy';
   if(materialDelta>=650&&captured)return 'Great';
   if(materialDelta>=300)return 'Great';
   if(destinationAttacked&&materialDelta<=-300)return 'Blunder';
