@@ -154,6 +154,9 @@ button { border:0; cursor:pointer; font:700 12px "DM Sans",sans-serif; }
 .controls button { min-height:38px; background:white; border:1px solid #ded9cf; border-radius:9px; padding:9px 8px; color:#555; white-space:nowrap; }
 .controls button:hover { transform:translateY(-1px); }
 .online-game-bar { display:flex; align-items:center; justify-content:center; gap:10px; margin:10px auto 0; padding:8px 12px; width:max-content; background:#263746; color:white; border-radius:999px; font-size:12px; }
+.topbar .online-game-bar { grid-column:1/-1; }
+.online-game #drawBtn,.online-game #resignBtn { display:inline-block !important; }
+.online-game #onlineGameBar { display:flex !important; }
 .online-game-bar strong { color:#ffd166; font-size:15px; }
 .modal { position:fixed; inset:0; z-index:100; display:grid; place-items:center; background:#17202e99; backdrop-filter:blur(8px); opacity:0; pointer-events:none; transition:.25s; }
 .modal.show { opacity:1; pointer-events:auto; }

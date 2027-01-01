@@ -1106,6 +1106,7 @@ window.addEventListener('chess-set-online',event=>{
   document.getElementById('resignBtn').hidden=false;
   document.getElementById('onlineGameBar').hidden=false;
   document.getElementById('onlineTimeControl').textContent=event.detail?.timeControl||'Rapid';
+  document.body.classList.add('online-game');
 });
 function applyOnlineFlip(){
   const boardEl=document.getElementById('board');
@@ -1134,6 +1135,7 @@ window.addEventListener('chess-set-local',()=>{
   document.getElementById('drawBtn').hidden=true;
   document.getElementById('resignBtn').hidden=true;
   document.getElementById('onlineGameBar').hidden=true;
+  document.body.classList.remove('online-game');
 });
 window.addEventListener('chess-remote-move',e=>{
   if(gameOver)return;

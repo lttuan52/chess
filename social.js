@@ -96,7 +96,10 @@
       }else render();
     });
     socket.on('game:move',move=>window.dispatchEvent(new CustomEvent('chess-remote-move',{detail:move.detail||move})));
-    socket.on('game:timer',data=>window.dispatchEvent(new CustomEvent('chess-game-timer',{detail:data})));
+    socket.on('game:timer',data=>{
+      showOnlineControls(data.timeControl||'rapid');
+      window.dispatchEvent(new CustomEvent('chess-game-timer',{detail:data}));
+    });
     socket.on('game-over',data=>window.dispatchEvent(new CustomEvent('chess-game-over',{detail:data})));
     socket.on('draw-request',data=>{
       if(confirm(`${data.from} offered a draw. Accept?`))chessApi('/api/games/draw/respond',{method:'POST',body:JSON.stringify({gameId:data.gameId,accepted:true})});
@@ -113,7 +116,18 @@
     socket?.emit('game:join',gameId);
     status.textContent='Challenge accepted. Starting game...';
     document.getElementById('onlinePanel').classList.remove('show');
+    showOnlineControls(timeControl||'rapid');
     window.dispatchEvent(new CustomEvent('chess-set-online',{detail:{gameId,color,timeControl}}));
+  }
+
+  function showOnlineControls(timeControl){
+    const draw=document.getElementById('drawBtn');
+    const resign=document.getElementById('resignBtn');
+    const bar=document.getElementById('onlineGameBar');
+    const control=document.getElementById('onlineTimeControl');
+    draw.hidden=false;resign.hidden=false;bar.hidden=false;
+    control.textContent=(timeControl||'rapid').replace(/^./,char=>char.toUpperCase());
+    document.body.classList.add('online-game');
   }
 
   search.addEventListener('input',render);
