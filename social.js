@@ -10,6 +10,7 @@
   const profileName=document.getElementById('onlineProfileName');
   const profileAvatar=document.querySelector('.online-profile-avatar');
   let socket=null;
+  let startedGameId=null;
 
   function escapeHtml(value){const div=document.createElement('div');div.textContent=value;return div.innerHTML;}
   function currentUser(){try{return JSON.parse(localStorage.getItem('chess-local-user')||'null');}catch{return null;}}
@@ -67,12 +68,19 @@
     socket.on('notification',()=>{updateBadge((notificationCount.textContent?Number(notificationCount.textContent):0)+1);render();});
     socket.on('challenge-response',data=>{
       if(data.accepted&&data.gameId){
-        socket.emit('game:join',data.gameId);
-        status.textContent='Challenge accepted. Starting game...';
-        window.dispatchEvent(new CustomEvent('chess-set-online',{detail:{gameId:data.gameId,color:'w'}}));
+        startGame(data.gameId,data.color||'w');
       }else render();
     });
     socket.on('game:move',move=>window.dispatchEvent(new CustomEvent('chess-remote-move',{detail:move.detail||move})));
+  }
+
+  function startGame(gameId,color){
+    if(startedGameId===gameId)return;
+    startedGameId=gameId;
+    socket?.emit('game:join',gameId);
+    status.textContent='Challenge accepted. Starting game...';
+    document.getElementById('onlinePanel').classList.remove('show');
+    window.dispatchEvent(new CustomEvent('chess-set-online',{detail:{gameId,color}}));
   }
 
   search.addEventListener('input',render);
@@ -84,7 +92,7 @@
     const acceptChallenge=event.target.closest('[data-accept-challenge]');
     if(acceptChallenge){
       const result=await chessApi('/api/challenges/respond',{method:'POST',body:JSON.stringify({id:acceptChallenge.dataset.acceptChallenge,accepted:true})});
-      if(result.gameId){socket?.emit('game:join',result.gameId);window.dispatchEvent(new CustomEvent('chess-set-online',{detail:{gameId:result.gameId,color:'w'}}));}
+      if(result.gameId)startGame(result.gameId,result.color||'w');
       render();return;
     }
     const declineChallenge=event.target.closest('[data-decline-challenge]');

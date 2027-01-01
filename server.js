@@ -110,9 +110,9 @@ app.post('/api/challenges/respond',auth,(req,res)=>{
   const gameId=accepted?token():null;
   if(accepted)db.games[gameId]={id:gameId,white:challenge.to,black:challenge.from,moves:[]};
   saveDb();
-  io.to(challenge.from).emit('challenge-response',{id,accepted,gameId});
-  io.to(challenge.to).emit('challenge-response',{id,accepted,gameId});
-  res.json({accepted,gameId});
+  io.to(challenge.from).emit('challenge-response',{id,accepted,gameId,color:'b'});
+  io.to(challenge.to).emit('challenge-response',{id,accepted,gameId,color:'w'});
+  res.json({accepted,gameId,color:challenge.to===req.user?'w':'b'});
 });
 
 app.post('/api/notifications/read',auth,(req,res)=>{db.notifications[req.user]=(db.notifications[req.user]||[]).map(item=>({...item,read:true}));saveDb();res.json({ok:true});});

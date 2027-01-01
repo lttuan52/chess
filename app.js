@@ -1098,6 +1098,7 @@ const modeSelect=document.getElementById('modeSelect');
 modeSelect?.addEventListener('change',()=>{mode=modeSelect.value;reset();});
 
 window.addEventListener('chess-set-online',event=>{
+  reset();
   mode='online';window.onlineGameId=event.detail?.gameId||null;window.onlineColor=event.detail?.color||'w';selected=null;legalMoves=[];render();updateStatus();
 });
 window.addEventListener('chess-set-local',()=>{
