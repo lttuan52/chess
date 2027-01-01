@@ -99,8 +99,9 @@ app.post('/api/friends/respond',auth,(req,res)=>{
 
 app.post('/api/challenges',auth,(req,res)=>{
   const to=String(req.body.name||'');
+  const timeControl=['bullet','blitz','rapid'].includes(req.body.timeControl)?req.body.timeControl:'rapid';
   if(!db.users[to]||to===req.user)return res.status(400).json({error:'Player not found.'});
-  const challenge={id:token(),from:req.user,to,status:'pending',createdAt:Date.now()};
+  const challenge={id:token(),from:req.user,to,timeControl,status:'pending',createdAt:Date.now()};
   db.challenges[to]=(db.challenges[to]||[]).filter(item=>item.status==='pending'||item.from!==req.user);
   db.challenges[to].push(challenge);db.notifications[to]=(db.notifications[to]||[]);
   db.notifications[to].push({id:token(),type:'challenge',from:req.user,challengeId:challenge.id,read:false,createdAt:Date.now()});
@@ -110,16 +111,51 @@ app.post('/api/challenges',auth,(req,res)=>{
 app.post('/api/challenges/respond',auth,(req,res)=>{
   const id=String(req.body.id||'');
   const accepted=req.body.accepted===true;
+  const acceptorControl=['bullet','blitz','rapid'].includes(req.body.timeControl)?req.body.timeControl:'rapid';
   let challenge;
   for(const name of Object.keys(db.challenges)){challenge=(db.challenges[name]||[]).find(item=>item.id===id);if(challenge)break;}
   if(!challenge||challenge.to!==req.user)return res.status(404).json({error:'Challenge not found.'});
   challenge.status=accepted?'accepted':'declined';
   const gameId=accepted?token():null;
-  if(accepted)db.games[gameId]={id:gameId,white:challenge.to,black:challenge.from,moves:[]};
+  let timeControl=challenge.timeControl||'rapid';
+  if(accepted&&acceptorControl!==challenge.timeControl)timeControl=Math.random()<.5?challenge.timeControl:acceptorControl;
+  let color;
+  if(accepted){
+    const acceptorWhite=Math.random()<.5;
+    const white=acceptorWhite?challenge.to:challenge.from;
+    const black=acceptorWhite?challenge.from:challenge.to;
+    color=challenge.to===white?'w':'b';
+    const ms={bullet:60000,blitz:180000,rapid:600000}[timeControl];
+    db.games[gameId]={id:gameId,white,black,moves:[],timeControl,remaining:{w:ms,b:ms},turn:'w',lastTick:Date.now(),status:'active'};
+  }
   saveDb();
-  io.to(challenge.from).emit('challenge-response',{id,accepted,gameId,color:'b'});
-  io.to(challenge.to).emit('challenge-response',{id,accepted,gameId,color:'w'});
-  res.json({accepted,gameId,color:challenge.to===req.user?'w':'b'});
+  const fromColor=challenge.from===db.games[gameId]?.white?'w':'b';
+  const toColor=challenge.to===db.games[gameId]?.white?'w':'b';
+  io.to(challenge.from).emit('challenge-response',{id,accepted,gameId,color:fromColor,timeControl});
+  io.to(challenge.to).emit('challenge-response',{id,accepted,gameId,color:toColor,timeControl});
+  res.json({accepted,gameId,color:color||'w',timeControl});
+});
+
+app.post('/api/games/resign',auth,(req,res)=>{
+  const game=db.games[String(req.body.gameId||'')];
+  if(!game||game.status!=='active'||(req.user!==game.white&&req.user!==game.black))return res.status(404).json({error:'Game not found.'});
+  game.status='resigned';game.winner=req.user===game.white?'b':'w';
+  saveDb();io.to(game.white).emit('game-over',{type:'resign',winner:game.winner});io.to(game.black).emit('game-over',{type:'resign',winner:game.winner});res.json({ok:true,winner:game.winner});
+});
+
+app.post('/api/games/draw/request',auth,(req,res)=>{
+  const game=db.games[String(req.body.gameId||'')];
+  if(!game||game.status!=='active'||(req.user!==game.white&&req.user!==game.black))return res.status(404).json({error:'Game not found.'});
+  const opponent=req.user===game.white?game.black:game.white;
+  io.to(opponent).emit('draw-request',{from:req.user,gameId:game.id});res.json({ok:true});
+});
+
+app.post('/api/games/draw/respond',auth,(req,res)=>{
+  const game=db.games[String(req.body.gameId||'')];
+  if(!game||game.status!=='active'||(req.user!==game.white&&req.user!==game.black))return res.status(404).json({error:'Game not found.'});
+  const opponent=req.user===game.white?game.black:game.white;
+  if(req.body.accepted===true){game.status='draw';saveDb();io.to(opponent).emit('draw-accepted');io.to(req.user).emit('draw-accepted');res.json({ok:true});}
+  else{io.to(opponent).emit('draw-declined');res.json({ok:true});}
 });
 
 app.post('/api/notifications/read',auth,(req,res)=>{db.notifications[req.user]=(db.notifications[req.user]||[]).map(item=>({...item,read:true}));saveDb();res.json({ok:true});});
@@ -131,13 +167,32 @@ io.use((socket,next)=>{
 });
 io.on('connection',socket=>{
   socket.join(socket.user);
-  socket.on('game:join',gameId=>{if(db.games[gameId])socket.join(gameId);});
+  socket.on('game:join',gameId=>{
+    const game=db.games[gameId];if(!game)return;
+    socket.join(gameId);
+    socket.emit('game:timer',{remaining:game.remaining,timeControl:game.timeControl,turn:game.turn});
+  });
   socket.on('game:move',(gameId,move)=>{
-    if(!db.games[gameId])return;
-    db.games[gameId].moves.push(move);
+    const game=db.games[gameId];if(!game||game.status!=='active')return;
+    const now=Date.now();
+    const moving=game.turn;
+    game.remaining[moving]=Math.max(0,game.remaining[moving]-(now-game.lastTick));
+    if(game.remaining[moving]<=0){game.status='timeout';game.winner=moving==='w'?'b':'w';io.to(game.white).emit('game-over',{type:'timeout',winner:game.winner});io.to(game.black).emit('game-over',{type:'timeout',winner:game.winner});return;}
+    game.moves.push(move);game.turn=moving==='w'?'b':'w';game.lastTick=now;
     socket.to(gameId).emit('game:move',move);
+    io.to(gameId).emit('game:timer',{remaining:game.remaining,timeControl:game.timeControl,turn:game.turn});
   });
 });
+
+setInterval(()=>{
+  const now=Date.now();
+  for(const game of Object.values(db.games)){
+    if(game.status!=='active')continue;
+    const remaining={...game.remaining};
+    remaining[game.turn]=Math.max(0,remaining[game.turn]-(now-game.lastTick));
+    io.to(game.id).emit('game:timer',{remaining,timeControl:game.timeControl,turn:game.turn});
+  }
+},250);
 
 app.use(express.static(root,{index:'index.html'}));
 app.get(/.*/,(_req,res)=>res.sendFile(path.join(root,'index.html')));

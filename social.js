@@ -11,6 +11,8 @@
   const profileAvatar=document.querySelector('.online-profile-avatar');
   let socket=null;
   let startedGameId=null;
+  let currentGameId=null;
+  let currentColor='w';
 
   function escapeHtml(value){const div=document.createElement('div');div.textContent=value;return div.innerHTML;}
   function currentUser(){try{return JSON.parse(localStorage.getItem('chess-local-user')||'null');}catch{return null;}}
@@ -76,19 +78,28 @@
     socket.on('notification',()=>{updateBadge((notificationCount.textContent?Number(notificationCount.textContent):0)+1);render();});
     socket.on('challenge-response',data=>{
       if(data.accepted&&data.gameId){
-        startGame(data.gameId,data.color||'w');
+        startGame(data.gameId,data.color||'w',data.timeControl||'rapid');
       }else render();
     });
     socket.on('game:move',move=>window.dispatchEvent(new CustomEvent('chess-remote-move',{detail:move.detail||move})));
+    socket.on('game:timer',data=>window.dispatchEvent(new CustomEvent('chess-game-timer',{detail:data})));
+    socket.on('game-over',data=>window.dispatchEvent(new CustomEvent('chess-game-over',{detail:data})));
+    socket.on('draw-request',data=>{
+      if(confirm(`${data.from} offered a draw. Accept?`))chessApi('/api/games/draw/respond',{method:'POST',body:JSON.stringify({gameId:data.gameId,accepted:true})});
+      else chessApi('/api/games/draw/respond',{method:'POST',body:JSON.stringify({gameId:data.gameId,accepted:false})});
+    });
+    socket.on('draw-accepted',()=>window.dispatchEvent(new CustomEvent('chess-game-over',{detail:{type:'draw'}})));
+    socket.on('draw-declined',()=>status.textContent='Draw declined.');
   }
 
-  function startGame(gameId,color){
+  function startGame(gameId,color,timeControl){
     if(startedGameId===gameId)return;
     startedGameId=gameId;
+    currentGameId=gameId;currentColor=color;
     socket?.emit('game:join',gameId);
     status.textContent='Challenge accepted. Starting game...';
     document.getElementById('onlinePanel').classList.remove('show');
-    window.dispatchEvent(new CustomEvent('chess-set-online',{detail:{gameId,color}}));
+    window.dispatchEvent(new CustomEvent('chess-set-online',{detail:{gameId,color,timeControl}}));
   }
 
   search.addEventListener('input',render);
@@ -99,14 +110,19 @@
     if(decline){await chessApi('/api/friends/respond',{method:'POST',body:JSON.stringify({name:decline.dataset.decline,accepted:false})});render();return;}
     const acceptChallenge=event.target.closest('[data-accept-challenge]');
     if(acceptChallenge){
-      const result=await chessApi('/api/challenges/respond',{method:'POST',body:JSON.stringify({id:acceptChallenge.dataset.acceptChallenge,accepted:true})});
-      if(result.gameId)startGame(result.gameId,result.color||'w');
+      const control=prompt('Choose time control: bullet, blitz, or rapid','rapid')?.toLowerCase();
+      const result=await chessApi('/api/challenges/respond',{method:'POST',body:JSON.stringify({id:acceptChallenge.dataset.acceptChallenge,accepted:true,timeControl:['bullet','blitz','rapid'].includes(control)?control:'rapid'})});
+      if(result.gameId)startGame(result.gameId,result.color||'w',result.timeControl||'rapid');
       render();return;
     }
     const declineChallenge=event.target.closest('[data-decline-challenge]');
     if(declineChallenge){await chessApi('/api/challenges/respond',{method:'POST',body:JSON.stringify({id:declineChallenge.dataset.declineChallenge,accepted:false})});render();return;}
     const challenge=event.target.closest('[data-challenge]');
-    if(challenge){await chessApi('/api/challenges',{method:'POST',body:JSON.stringify({name:challenge.dataset.challenge})});status.textContent=`Challenge sent to ${challenge.dataset.challenge}.`;render();return;}
+    if(challenge){
+      const control=prompt('Choose time control: bullet, blitz, or rapid','rapid')?.toLowerCase();
+      await chessApi('/api/challenges',{method:'POST',body:JSON.stringify({name:challenge.dataset.challenge,timeControl:['bullet','blitz','rapid'].includes(control)?control:'rapid'})});
+      status.textContent=`Challenge sent to ${challenge.dataset.challenge}.`;render();return;
+    }
     const friend=event.target.closest('[data-friend]');
     if(friend){await chessApi('/api/friends/request',{method:'POST',body:JSON.stringify({name:friend.dataset.friend})});status.textContent=`Friend request sent to ${friend.dataset.friend}.`;render();}
   });
@@ -115,6 +131,12 @@
     if(!window.onlineGameId||!socket)return;
     socket.emit('game:move',window.onlineGameId,{detail:event.detail});
   });
+  document.getElementById('drawBtn').onclick=()=>{
+    if(currentGameId&&confirm('Offer a draw?'))chessApi('/api/games/draw/request',{method:'POST',body:JSON.stringify({gameId:currentGameId})});
+  };
+  document.getElementById('resignBtn').onclick=()=>{
+    if(currentGameId&&confirm('Resign this game?'))chessApi('/api/games/resign',{method:'POST',body:JSON.stringify({gameId:currentGameId})});
+  };
   new MutationObserver(()=>{if(panel.classList.contains('show'))render();}).observe(panel,{attributes:true,attributeFilter:['class']});
   renderProfile();
   if(window.chessToken?.()){connectSocket();render();}

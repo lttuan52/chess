@@ -462,6 +462,7 @@ function makeMove(fr,fc,tr,tc,move,promotion=null){
     turn=enemy(turn);
     addHistory(fr,fc,tr,tc,moving,captured);
     updateStatus();
+    if(mode==='online')applyOnlineFlip();
     if(mode==='bot'&&turn===botSide)setTimeout(botMove,550);
     else if(preMove&&turn===preMove.side){
       const pending=preMove;preMove=null;
@@ -1100,14 +1101,42 @@ modeSelect?.addEventListener('change',()=>{mode=modeSelect.value;reset();});
 window.addEventListener('chess-set-online',event=>{
   reset();
   mode='online';window.onlineGameId=event.detail?.gameId||null;window.onlineColor=event.detail?.color||'w';selected=null;legalMoves=[];render();updateStatus();
+  applyOnlineFlip();
+  document.getElementById('drawBtn').hidden=false;
+  document.getElementById('resignBtn').hidden=false;
+  document.getElementById('onlineGameBar').hidden=false;
+  document.getElementById('onlineTimeControl').textContent=event.detail?.timeControl||'Rapid';
+});
+function applyOnlineFlip(){
+  const boardEl=document.getElementById('board');
+  const flip=mode==='online'&&window.onlineColor==='b';
+  boardEl.style.transform=flip?'rotate(180deg)':'';
+  boardEl.querySelectorAll('.square,.piece').forEach(el=>el.style.transform=flip?'rotate(180deg)':'');
+}
+window.addEventListener('chess-game-timer',event=>{
+  const data=event.detail;
+  const format=ms=>`${Math.floor(ms/60000)}:${String(Math.floor(ms%60000/1000)).padStart(2,'0')}`;
+  document.getElementById('onlineTimerWhite').textContent=format(data.remaining.w);
+  document.getElementById('onlineTimerBlack').textContent=format(data.remaining.b);
+});
+window.addEventListener('chess-game-over',event=>{
+  gameOver=true;
+  const data=event.detail;
+  const winner=data.winner;
+  document.getElementById('winnerText').textContent=data.type==='draw'?'Draw':data.type==='resign'?(winner==='w'?'White wins by resignation':'Black wins by resignation'):winner==='w'?'White wins on time':'Black wins on time';
+  document.getElementById('winOverlay').classList.add('show');
 });
 window.addEventListener('chess-set-local',()=>{
   mode='local';render();updateStatus();
+  document.getElementById('drawBtn').hidden=true;
+  document.getElementById('resignBtn').hidden=true;
+  document.getElementById('onlineGameBar').hidden=true;
 });
 window.addEventListener('chess-remote-move',e=>{
   if(gameOver)return;
   suppressMoveEvent=true;
   makeMove(e.detail.fr,e.detail.fc,e.detail.tr,e.detail.tc,e.detail.move||{},e.detail.promotion||null);
   suppressMoveEvent=false;
+  applyOnlineFlip();
 });
 reset();
