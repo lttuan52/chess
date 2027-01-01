@@ -4,6 +4,7 @@
   const passwordInput=document.getElementById('accountPassword');
   const message=document.getElementById('accountMessage');
   const loginButton=document.getElementById('loginAccount');
+  const isGitHubPages=location.hostname.endsWith('github.io');
   if(location.hostname.endsWith('github.io')){
     message.textContent='This GitHub Pages page cannot create server accounts. Open the deployed Node server URL.';
   }
@@ -30,6 +31,10 @@
 
   form.addEventListener('submit',async event=>{
     event.preventDefault();
+    if(isGitHubPages){
+      message.textContent='This GitHub Pages page cannot create server accounts. Open the deployed Node server URL.';
+      return;
+    }
     const values=await credentials();
     if(!values)return;
     try{await complete(await request('/api/auth/register',values));}
@@ -37,6 +42,10 @@
   });
 
   loginButton.onclick=async()=>{
+    if(isGitHubPages){
+      message.textContent='This GitHub Pages page cannot create server accounts. Open the deployed Node server URL.';
+      return;
+    }
     const values=await credentials();
     if(!values)return;
     try{await complete(await request('/api/auth/login',values));}
