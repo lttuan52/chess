@@ -144,6 +144,14 @@
       <button type="submit">Send</button>
     </form>
   </aside>
+  <aside id="globalChat" class="match-chat global-chat" aria-hidden="true">
+    <div class="match-chat-header"><strong>Global Chat</strong><button id="globalChatClose" type="button" aria-label="Close global chat">×</button></div>
+    <div id="globalChatMessages" class="chat-messages"></div>
+    <form id="globalChatForm" class="chat-form">
+      <input id="globalChatInput" maxlength="180" placeholder="Chat with everyone" autocomplete="off">
+      <button type="submit">Send</button>
+    </form>
+  </aside>
   <div id="authModal" class="modal">
     <div class="modal-card">
       <button class="modal-close" id="authClose" aria-label="Close">×</button>
@@ -178,6 +186,7 @@
       </div>
       <p class="eyebrow">ONLINE PLAY</p>
       <h2>Players</h2>
+      <button id="globalChatBtn" class="find-match-button" type="button">Global Chat <span id="globalChatBadge" class="notification-badge" hidden>0</span></button>
       <button id="findMatchBtn" class="find-match-button" type="button">Find Match</button>
       <div id="matchStatus" class="auth-message"></div>
       <input id="playerSearch" class="player-search" type="search" placeholder="Search players by username" autocomplete="off">

@@ -15,6 +15,7 @@
   let currentGameId=null;
   let currentColor='w';
   let chatUnread=0;
+  let globalChatUnread=0;
 
   function escapeHtml(value){const div=document.createElement('div');div.textContent=value;return div.innerHTML;}
   function currentUser(){return window.chessCurrentUser?.()||null;}
@@ -102,6 +103,8 @@
     });
     socket.on('game:move',move=>window.dispatchEvent(new CustomEvent('chess-remote-move',{detail:move.detail||move})));
     socket.on('game:chat',data=>addChatMessage(data,false));
+    socket.on('global:chat',data=>addGlobalChatMessage(data,false));
+    socket.on('global:chat-history',data=>{document.getElementById('globalChatMessages').innerHTML='';data.forEach(item=>addGlobalChatMessage(item,true));});
     socket.on('game:chat-history',data=>{document.getElementById('chatMessages').innerHTML='';data.forEach(item=>addChatMessage(item,true));});
     socket.on('game:timer',data=>{
       showOnlineControls(data.timeControl||'rapid');
@@ -148,6 +151,18 @@
     messages.appendChild(row);messages.scrollTop=messages.scrollHeight;
     if(!mine&&!history&&!document.getElementById('matchChat').classList.contains('show')){
       chatUnread++;document.getElementById('chatBadge').textContent=chatUnread;document.getElementById('chatBadge').hidden=false;
+    }
+
+    function addGlobalChatMessage(data,history){
+      const messages=document.getElementById('globalChatMessages');
+      const mine=data.from===currentUser()?.name;
+      const row=document.createElement('div');
+      row.className=`chat-message${mine?' mine':''}`;
+      row.innerHTML=`<strong>${escapeHtml(data.from)}</strong>${escapeHtml(data.text)}`;
+      messages.appendChild(row);messages.scrollTop=messages.scrollHeight;
+      if(!mine&&!history&&!document.getElementById('globalChat').classList.contains('show')){
+        globalChatUnread++;document.getElementById('globalChatBadge').textContent=globalChatUnread;document.getElementById('globalChatBadge').hidden=false;
+      }
     }
   }
 
@@ -218,6 +233,19 @@
     chatUnread=0;document.getElementById('chatBadge').hidden=true;
   };
   document.getElementById('chatClose').onclick=()=>{const chat=document.getElementById('matchChat');chat.classList.remove('show');chat.setAttribute('aria-hidden','true');};
+  document.getElementById('globalChatBtn').onclick=()=>{
+    const chat=document.getElementById('globalChat');
+    chat.classList.add('show');chat.setAttribute('aria-hidden','false');
+    globalChatUnread=0;document.getElementById('globalChatBadge').hidden=true;
+  };
+  document.getElementById('globalChatClose').onclick=()=>{const chat=document.getElementById('globalChat');chat.classList.remove('show');chat.setAttribute('aria-hidden','true');};
+  document.getElementById('globalChatForm').onsubmit=event=>{
+    event.preventDefault();
+    const input=document.getElementById('globalChatInput');
+    const text=input.value.trim();if(!text)return;
+    socket?.emit('global:chat',text);
+    addGlobalChatMessage({from:currentUser()?.name||'You',text},true);input.value='';
+  };
   document.getElementById('chatForm').onsubmit=event=>{
     event.preventDefault();
     const input=document.getElementById('chatInput');

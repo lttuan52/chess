@@ -13,7 +13,7 @@ const dataDir=path.join(root,'data');
 const dbFile=path.join(dataDir,'database.json');
 fs.mkdirSync(dataDir,{recursive:true});
 
-const emptyDb={users:{},friends:{},friendRequests:{},challenges:{},games:{},notifications:{},sessions:{}};
+const emptyDb={users:{},friends:{},friendRequests:{},challenges:{},games:{},notifications:{},sessions:{},globalChat:[]};
 function loadDb(){try{return {...emptyDb,...JSON.parse(fs.readFileSync(dbFile,'utf8'))};}catch{return structuredClone(emptyDb);}}
 let db=loadDb();
 let writeChain=Promise.resolve();
@@ -219,6 +219,15 @@ io.use((socket,next)=>{
 });
 io.on('connection',socket=>{
   socket.join(socket.user);
+  socket.join('global-chat');
+  socket.emit('global:chat-history',db.globalChat||[]);
+  socket.on('global:chat',text=>{
+    const message=String(text||'').trim().slice(0,180);
+    if(!message)return;
+    const chat={from:socket.user,text:message,createdAt:Date.now()};
+    db.globalChat=db.globalChat||[];db.globalChat.push(chat);if(db.globalChat.length>200)db.globalChat.shift();
+    saveDb();io.to('global-chat').emit('global:chat',chat);
+  });
   socket.on('game:join',gameId=>{
     const game=db.games[gameId];if(!game)return;
     socket.join(gameId);
