@@ -250,7 +250,7 @@ button { border:0; cursor:pointer; font:700 12px "DM Sans",sans-serif; }
 @media (max-width:650px) { .effects-shop { grid-template-columns:1fr; } }
 .text-button { background:transparent; color:#5a7287; margin-top:10px; }
 .auth-message { min-height:20px; color:#9a3d27; font-size:13px; }
-.online-card { width:min(520px,92vw); }
+.online-card { width:min(520px,92vw); max-height:90vh; overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
 .online-card h3 { margin:16px 0 8px; }
 .online-profile { display:flex; align-items:center; gap:10px; margin:0 32px 18px 0; padding:10px 12px; background:white; border-radius:12px; }
 .online-profile-avatar { width:38px; height:38px; display:grid; place-items:center; border-radius:50%; background:#263746; color:white; font-weight:900; }
