@@ -29,9 +29,14 @@ function publicUser(name){return {name,elo:db.users[name]?.elo||1200};}
 function updateElo(game,winner){
   const white=db.users[game.white],black=db.users[game.black];
   if(!white||!black)return;
-  const expectedW=1/(1+Math.pow(10,(black.elo-white.elo)/400));
-  const scoreW=winner===null?0.5:winner==='w'?1:0;
-  const changeW=Math.round(24*(scoreW-expectedW));
+  const difference=white.elo-black.elo;
+  let changeW;
+  if(winner===null)changeW=0;
+  else if(difference>=400)changeW=winner==='w'?2:-22;
+  else if(difference<=-400)changeW=winner==='w'?22:-2;
+  else if(difference>=200)changeW=winner==='w'?6:-18;
+  else if(difference<=-200)changeW=winner==='w'?18:-6;
+  else changeW=winner==='w'?12:-12;
   const changeB=-changeW;
   white.elo=Math.max(100,white.elo+changeW);
   black.elo=Math.max(100,black.elo+changeB);
