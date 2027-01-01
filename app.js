@@ -859,8 +859,7 @@ function updateReviewEvaluation(){
 }
 function applyReviewFlip(){
   const boardEl=document.getElementById('board');
-  boardEl.style.transform=reviewFlipped?'rotate(180deg)':'';
-  boardEl.querySelectorAll('.square,.piece').forEach(el=>el.style.transform=reviewFlipped?'rotate(180deg)':'');
+  boardEl.classList.toggle('review-flipped',reviewFlipped);
 }
 function ratingClass(rating){
   const key=rating.toLowerCase().replace(/[!]/g,'');
@@ -1096,7 +1095,7 @@ document.getElementById('undoBtn').onclick=()=>{
 };
 
 const modeSelect=document.getElementById('modeSelect');
-modeSelect?.addEventListener('change',()=>{mode=modeSelect.value;reset();});
+modeSelect?.addEventListener('change',()=>{mode=modeSelect.value;reset();applyOnlineFlip();});
 
 window.addEventListener('chess-set-online',event=>{
   reset();
@@ -1110,8 +1109,7 @@ window.addEventListener('chess-set-online',event=>{
 function applyOnlineFlip(){
   const boardEl=document.getElementById('board');
   const flip=mode==='online'&&window.onlineColor==='b';
-  boardEl.style.transform=flip?'rotate(180deg)':'';
-  boardEl.querySelectorAll('.square,.piece').forEach(el=>el.style.transform=flip?'rotate(180deg)':'');
+  boardEl.classList.toggle('board-flipped',flip);
 }
 window.addEventListener('chess-game-timer',event=>{
   const data=event.detail;
@@ -1127,7 +1125,7 @@ window.addEventListener('chess-game-over',event=>{
   document.getElementById('winOverlay').classList.add('show');
 });
 window.addEventListener('chess-set-local',()=>{
-  mode='local';render();updateStatus();
+  mode='local';render();updateStatus();applyOnlineFlip();
   document.getElementById('drawBtn').hidden=true;
   document.getElementById('resignBtn').hidden=true;
   document.getElementById('onlineGameBar').hidden=true;
