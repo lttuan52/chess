@@ -85,7 +85,7 @@
     }
     if(!notificationsList.innerHTML)notificationsList.innerHTML='<div class="empty-social">No notifications.</div>';
     playersList.innerHTML=names.length?names.map(user=>playerRow(user.name,{...state,elo:user.elo})).join(''):'<div class="empty-social">No players found.</div>';
-    friendsList.innerHTML=(state.friends||[]).length?(state.friends||[]).map(name=>`<div class="social-player"><strong>${escapeHtml(name)}</strong><div class="social-actions"><button type="button" data-challenge="${escapeHtml(name)}">Challenge</button></div></div>`).join(''):'<div class="empty-social">No friends yet.</div>';
+    friendsList.innerHTML=(state.friends||[]).length?(state.friends||[]).map(name=>`<div class="social-player"><strong>${escapeHtml(name)}</strong><div class="social-actions"><button type="button" data-challenge="${escapeHtml(name)}">Challenge</button><button type="button" data-friend="${escapeHtml(name)}">Unfriend</button></div></div>`).join(''):'<div class="empty-social">No friends yet.</div>';
   }
 
   function connectSocket(){
@@ -166,7 +166,18 @@
       status.textContent=`Challenge sent to ${challenge.dataset.challenge}.`;render();return;
     }
     const friend=event.target.closest('[data-friend]');
-    if(friend){await chessApi('/api/friends/request',{method:'POST',body:JSON.stringify({name:friend.dataset.friend})});status.textContent=`Friend request sent to ${friend.dataset.friend}.`;render();}
+    if(friend){
+      const name=friend.dataset.friend;
+      const isFriend=(await social()).friends.includes(name);
+      if(isFriend){
+        await chessApi('/api/friends/remove',{method:'POST',body:JSON.stringify({name})});
+        status.textContent=`Unfriended ${name}.`;
+      }else{
+        await chessApi('/api/friends/request',{method:'POST',body:JSON.stringify({name})});
+        status.textContent=`Friend request sent to ${name}.`;
+      }
+      render();
+    }
   });
   window.addEventListener('chess-authenticated',()=>{connectSocket();render();});
   window.addEventListener('chess-session-restored',()=>{connectSocket();render();});

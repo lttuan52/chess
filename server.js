@@ -116,6 +116,14 @@ app.post('/api/friends/respond',auth,(req,res)=>{
   saveDb();res.json({ok:true,friends:db.friends[req.user]||[]});
 });
 
+app.post('/api/friends/remove',auth,(req,res)=>{
+  const friend=String(req.body.name||'');
+  if(!db.users[friend]||friend===req.user)return res.status(400).json({error:'Player not found.'});
+  db.friends[req.user]=(db.friends[req.user]||[]).filter(name=>name!==friend);
+  db.friends[friend]=(db.friends[friend]||[]).filter(name=>name!==req.user);
+  saveDb();res.json({ok:true,friends:db.friends[req.user]||[]});
+});
+
 app.post('/api/challenges',auth,(req,res)=>{
   const to=String(req.body.name||'');
   const timeControl=['bullet','blitz','rapid'].includes(req.body.timeControl)?req.body.timeControl:'rapid';
