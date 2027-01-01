@@ -58,13 +58,27 @@
     const names=await players();
     const unread=(state.notifications||[]).filter(item=>!item.read).length;
     updateBadge(unread);
-    notificationsList.innerHTML=(state.friendRequests||[]).length||((state.notifications||[]).some(item=>item.type==='challenge')?
-      '' :'');
     notificationsList.innerHTML='';
+    const pendingFriendRequests=new Set((state.friendRequests||[]).map(request=>request.from));
+    const pendingChallenges=new Map((state.challenges||[]).map(challenge=>[challenge.id,challenge]));
+    for(const item of (state.notifications||[]).slice().reverse()){
+      const from=escapeHtml(item.from||'Player');
+      if(item.type==='friend_request'){
+        const pending=pendingFriendRequests.has(item.from);
+        notificationsList.innerHTML+=`<div class="notification-row ${item.read?'read':''}"><span><strong>${from}</strong> wants to be your friend</span>${pending?`<div class="notification-actions"><button type="button" data-accept="${from}">Accept</button><button type="button" data-decline="${from}">Decline</button></div>`:''}</div>`;
+      }else if(item.type==='challenge'){
+        const pending=pendingChallenges.get(item.challengeId);
+        notificationsList.innerHTML+=`<div class="notification-row ${item.read?'read':''}"><span><strong>${from}</strong> challenged you</span>${pending?`<div class="notification-actions"><button type="button" data-accept-challenge="${escapeHtml(pending.id)}">Accept</button><button type="button" data-decline-challenge="${escapeHtml(pending.id)}">Decline</button></div>`:''}</div>`;
+      }else{
+        notificationsList.innerHTML+=`<div class="notification-row ${item.read?'read':''}"><span>${escapeHtml(item.message||'New activity')}</span></div>`;
+      }
+    }
     for(const request of state.friendRequests||[]){
+      if((state.notifications||[]).some(item=>item.type==='friend_request'&&item.from===request.from))continue;
       notificationsList.innerHTML+=`<div class="notification-row"><span><strong>${escapeHtml(request.from)}</strong> wants to be your friend</span><div class="notification-actions"><button type="button" data-accept="${escapeHtml(request.from)}">Accept</button><button type="button" data-decline="${escapeHtml(request.from)}">Decline</button></div></div>`;
     }
     for(const challenge of state.challenges||[]){
+      if((state.notifications||[]).some(item=>item.type==='challenge'&&item.challengeId===challenge.id))continue;
       notificationsList.innerHTML+=`<div class="notification-row"><span><strong>${escapeHtml(challenge.from)}</strong> challenged you</span><div class="notification-actions"><button type="button" data-accept-challenge="${escapeHtml(challenge.id)}">Accept</button><button type="button" data-decline-challenge="${escapeHtml(challenge.id)}">Decline</button></div></div>`;
     }
     if(!notificationsList.innerHTML)notificationsList.innerHTML='<div class="empty-social">No notifications.</div>';
@@ -138,7 +152,12 @@
   document.getElementById('resignBtn').onclick=()=>{
     if(currentGameId&&confirm('Resign this game?'))chessApi('/api/games/resign',{method:'POST',body:JSON.stringify({gameId:currentGameId})});
   };
-  new MutationObserver(()=>{if(panel.classList.contains('show'))render();}).observe(panel,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(()=>{
+    if(panel.classList.contains('show')){
+      render();
+      chessApi('/api/notifications/read',{method:'POST'}).then(()=>updateBadge(0)).catch(()=>{});
+    }
+  }).observe(panel,{attributes:true,attributeFilter:['class']});
   renderProfile();
   if(window.chessToken?.()){connectSocket();render();}
 })();
