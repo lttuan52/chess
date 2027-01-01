@@ -14,6 +14,7 @@
   async function api(path,options={}){const response=await fetch(path,{...options,headers:{'Content-Type':'application/json','Authorization':'Bearer '+(token()||''),...(options.headers||{})}});const data=await response.json();if(!response.ok)throw new Error(data.error||'Request failed.');return data;}
   window.chessApi=api;
   window.chessToken=token;
+  window.chessCurrentUser=()=>{try{return JSON.parse(localStorage.getItem('chess-local-user')||'null');}catch{return null;}};
 
   document.getElementById('authClose').onclick=()=>authModal.classList.remove('show');
   document.getElementById('onlineClose').onclick=()=>onlinePanel.classList.remove('show');
@@ -47,4 +48,17 @@
   };
   const saved=JSON.parse(localStorage.getItem('chess-local-user')||'null');
   if(saved&&token())renderUser(saved);
+  if(token()){
+    api('/api/me').then(data=>{
+      localStorage.setItem('chess-local-user',JSON.stringify(data.user));
+      renderUser(data.user);
+      window.dispatchEvent(new Event('chess-session-restored'));
+    }).catch(error=>{
+      if(error.message==='Sign in required.'){
+        localStorage.removeItem('chess-server-token');
+        localStorage.removeItem('chess-local-user');
+        signedInUser.innerHTML='';
+      }
+    });
+  }
 })();

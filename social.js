@@ -15,7 +15,7 @@
   let currentColor='w';
 
   function escapeHtml(value){const div=document.createElement('div');div.textContent=value;return div.innerHTML;}
-  function currentUser(){try{return JSON.parse(localStorage.getItem('chess-local-user')||'null');}catch{return null;}}
+  function currentUser(){return window.chessCurrentUser?.()||null;}
   function renderProfile(){
     const user=currentUser();
     const name=user?.name||'Guest';
@@ -127,6 +127,7 @@
     if(friend){await chessApi('/api/friends/request',{method:'POST',body:JSON.stringify({name:friend.dataset.friend})});status.textContent=`Friend request sent to ${friend.dataset.friend}.`;render();}
   });
   window.addEventListener('chess-authenticated',()=>{connectSocket();render();});
+  window.addEventListener('chess-session-restored',()=>{connectSocket();render();});
   window.addEventListener('chess-local-move',event=>{
     if(!window.onlineGameId||!socket)return;
     socket.emit('game:move',window.onlineGameId,{detail:event.detail});
