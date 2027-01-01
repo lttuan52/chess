@@ -183,6 +183,14 @@ io.on('connection',socket=>{
     socket.to(gameId).emit('game:move',move);
     io.to(gameId).emit('game:timer',{remaining:game.remaining,timeControl:game.timeControl,turn:game.turn});
   });
+  socket.on('game:checkmate',(gameId,winner)=>{
+    const game=db.games[gameId];
+    if(!game||game.status!=='active'||(socket.user!==game.white&&socket.user!==game.black))return;
+    if(winner!== 'w'&&winner!== 'b')return;
+    game.status='checkmate';game.winner=winner;
+    saveDb();
+    socket.to(gameId).emit('game-over',{type:'checkmate',winner});
+  });
 });
 
 setInterval(()=>{

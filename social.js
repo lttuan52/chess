@@ -146,6 +146,10 @@
     if(!window.onlineGameId||!socket)return;
     socket.emit('game:move',window.onlineGameId,{detail:event.detail});
   });
+  window.addEventListener('chess-local-game-over',event=>{
+    if(!window.onlineGameId||!socket)return;
+    socket.emit('game:checkmate',window.onlineGameId,event.detail.winner);
+  });
   document.getElementById('drawBtn').onclick=()=>{
     if(currentGameId&&confirm('Offer a draw?'))chessApi('/api/games/draw/request',{method:'POST',body:JSON.stringify({gameId:currentGameId})});
   };

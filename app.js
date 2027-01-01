@@ -649,6 +649,7 @@ function updateStatus(){
       const wrap=document.querySelector('.board-wrap')?.getBoundingClientRect();
       if(wrap)launchPremiumEffect(wrap.width/2,wrap.height*.72,workshopState.equipped,'win');
       showCheckmateFlash(winner);
+      if(mode==='online')window.dispatchEvent(new CustomEvent('chess-local-game-over',{detail:{winner}}));
       setTimeout(()=>document.querySelector('.board-wrap')?.classList.remove(`winner-effect-${workshopState.equipped}`),2200);
       setTimeout(()=>document.querySelector('.board-wrap')?.classList.remove('winner-flash'),1800);
     }
@@ -1123,6 +1124,10 @@ window.addEventListener('chess-game-over',event=>{
   const winner=data.winner;
   document.getElementById('winnerText').textContent=data.type==='draw'?'Draw':data.type==='resign'?(winner==='w'?'White wins by resignation':'Black wins by resignation'):winner==='w'?'White wins on time':'Black wins on time';
   document.getElementById('winOverlay').classList.add('show');
+  if(data.type==='checkmate'){
+    document.getElementById('winnerText').textContent=`${winner==='w'?'White':'Black'} wins`;
+    showCheckmateFlash(winner);
+  }
 });
 window.addEventListener('chess-set-local',()=>{
   mode='local';render();updateStatus();applyOnlineFlip();
