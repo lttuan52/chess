@@ -36,7 +36,7 @@ function updateElo(game,winner){
   else if(difference<=-400)changeW=winner==='w'?22:-2;
   else if(difference>=200)changeW=winner==='w'?6:-18;
   else if(difference<=-200)changeW=winner==='w'?18:-6;
-  else changeW=winner==='w'?12:-12;
+  else changeW=winner==='w'?8:-8;
   const changeB=-changeW;
   white.elo=Math.max(100,white.elo+changeW);
   black.elo=Math.max(100,black.elo+changeB);
