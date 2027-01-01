@@ -22,9 +22,28 @@ function hashPassword(password,salt){return crypto.pbkdf2Sync(password,salt,1200
 function token(){return crypto.randomBytes(32).toString('hex');}
 function sessionHash(session){return crypto.createHash('sha256').update(session).digest('hex');}
 const sessions=new Map();
+const matchQueue=new Map();
 
 app.use(express.json({limit:'100kb'}));
-function publicUser(name){return {name};}
+function publicUser(name){return {name,elo:db.users[name]?.elo||1200};}
+function updateElo(game,winner){
+  const white=db.users[game.white],black=db.users[game.black];
+  if(!white||!black)return;
+  const expectedW=1/(1+Math.pow(10,(black.elo-white.elo)/400));
+  const scoreW=winner===null?0.5:winner==='w'?1:0;
+  const changeW=Math.round(24*(scoreW-expectedW));
+  const changeB=-changeW;
+  white.elo=Math.max(100,white.elo+changeW);
+  black.elo=Math.max(100,black.elo+changeB);
+  saveDb();
+  io.to(game.white).emit('elo-update',{elo:white.elo});
+  io.to(game.black).emit('elo-update',{elo:black.elo});
+}
+function createGame(white,black,timeControl){
+  const gameId=token(),ms={bullet:60000,blitz:180000,rapid:600000}[timeControl];
+  db.games[gameId]={id:gameId,white,black,moves:[],timeControl,remaining:{w:ms,b:ms},turn:'w',lastTick:Date.now(),status:'active'};
+  saveDb();return gameId;
+}
 function auth(req,res,next){
   const session=(req.headers.authorization||'').replace(/^Bearer\s+/,'');
   const name=sessions.get(session)||db.sessions?.[sessionHash(session)]?.name;
@@ -38,7 +57,7 @@ app.post('/api/auth/register',(req,res)=>{
   if(name.length<1||name.length>20||!password)return res.status(400).json({error:'Enter a username and password.'});
   if(Object.values(db.users).some(user=>user.name.toLowerCase()===name.toLowerCase()))return res.status(409).json({error:'Username already exists.'});
   const salt=crypto.randomBytes(16).toString('hex');
-  db.users[name]={name,salt,passwordHash:hashPassword(password,salt)};
+  db.users[name]={name,salt,passwordHash:hashPassword(password,salt),elo:1200};
   db.friends[name]=[];db.friendRequests[name]=[];db.challenges[name]=[];db.notifications[name]=[];
   const session=token();sessions.set(session,name);
   db.sessions[sessionHash(session)]={name};saveDb();
@@ -62,7 +81,7 @@ app.post('/api/auth/logout',auth,(req,res)=>{
 app.get('/api/me',auth,(req,res)=>res.json({user:publicUser(req.user)}));
 app.get('/api/users',auth,(req,res)=>{
   const query=String(req.query.q||'').toLowerCase();
-  const users=Object.values(db.users).map(user=>user.name).filter(name=>name!==req.user&&name.toLowerCase().includes(query));
+  const users=Object.values(db.users).map(user=>({name:user.name,elo:user.elo||1200})).filter(user=>user.name!==req.user&&user.name.toLowerCase().includes(query));
   res.json({users});
 });
 
@@ -131,15 +150,34 @@ app.post('/api/challenges/respond',auth,(req,res)=>{
   saveDb();
   const fromColor=challenge.from===db.games[gameId]?.white?'w':'b';
   const toColor=challenge.to===db.games[gameId]?.white?'w':'b';
-  io.to(challenge.from).emit('challenge-response',{id,accepted,gameId,color:fromColor,timeControl});
-  io.to(challenge.to).emit('challenge-response',{id,accepted,gameId,color:toColor,timeControl});
-  res.json({accepted,gameId,color:color||'w',timeControl});
+  io.to(challenge.from).emit('challenge-response',{id,accepted,gameId,color:fromColor,timeControl,opponent:challenge.to});
+  io.to(challenge.to).emit('challenge-response',{id,accepted,gameId,color:toColor,timeControl,opponent:challenge.from});
+  res.json({accepted,gameId,color:color||'w',timeControl,opponent:challenge.from});
 });
+
+app.post('/api/matchmaking/find',auth,(req,res)=>{
+  const control=['bullet','blitz','rapid'].includes(req.body.timeControl)?req.body.timeControl:'rapid';
+  if(matchQueue.has(req.user))return res.json({waiting:true});
+  const candidates=[...matchQueue.keys()].filter(name=>name!==req.user);
+  if(!candidates.length){matchQueue.set(req.user,{timeControl:control});return res.json({waiting:true});}
+  const opponent=candidates[Math.floor(Math.random()*candidates.length)];
+  const queued=matchQueue.get(opponent);matchQueue.delete(opponent);
+  const timeControl=control===queued.timeControl?control:(Math.random()<.5?control:queued.timeControl);
+  const white=Math.random()<.5?req.user:opponent,black=white===req.user?opponent:req.user;
+  const gameId=createGame(white,black,timeControl);
+  const reqColor=req.user===white?'w':'b',opponentColor=opponent===white?'w':'b';
+  io.to(req.user).emit('match-found',{gameId,color:reqColor,timeControl,opponent});
+  io.to(opponent).emit('match-found',{gameId,color:opponentColor,timeControl,opponent:req.user});
+  res.json({matched:true,gameId,color:reqColor,timeControl,opponent});
+});
+
+app.post('/api/matchmaking/cancel',auth,(req,res)=>{matchQueue.delete(req.user);res.json({ok:true});});
 
 app.post('/api/games/resign',auth,(req,res)=>{
   const game=db.games[String(req.body.gameId||'')];
   if(!game||game.status!=='active'||(req.user!==game.white&&req.user!==game.black))return res.status(404).json({error:'Game not found.'});
   game.status='resigned';game.winner=req.user===game.white?'b':'w';
+  updateElo(game,game.winner);
   saveDb();io.to(game.white).emit('game-over',{type:'resign',winner:game.winner});io.to(game.black).emit('game-over',{type:'resign',winner:game.winner});res.json({ok:true,winner:game.winner});
 });
 
@@ -154,7 +192,7 @@ app.post('/api/games/draw/respond',auth,(req,res)=>{
   const game=db.games[String(req.body.gameId||'')];
   if(!game||game.status!=='active'||(req.user!==game.white&&req.user!==game.black))return res.status(404).json({error:'Game not found.'});
   const opponent=req.user===game.white?game.black:game.white;
-  if(req.body.accepted===true){game.status='draw';saveDb();io.to(opponent).emit('draw-accepted');io.to(req.user).emit('draw-accepted');res.json({ok:true});}
+  if(req.body.accepted===true){game.status='draw';updateElo(game,null);saveDb();io.to(opponent).emit('draw-accepted');io.to(req.user).emit('draw-accepted');res.json({ok:true});}
   else{io.to(opponent).emit('draw-declined');res.json({ok:true});}
 });
 
@@ -178,7 +216,7 @@ io.on('connection',socket=>{
     const now=Date.now();
     const moving=game.turn;
     game.remaining[moving]=Math.max(0,game.remaining[moving]-(now-game.lastTick));
-    if(game.remaining[moving]<=0){game.status='timeout';game.winner=moving==='w'?'b':'w';io.to(game.white).emit('game-over',{type:'timeout',winner:game.winner});io.to(game.black).emit('game-over',{type:'timeout',winner:game.winner});return;}
+    if(game.remaining[moving]<=0){game.status='timeout';game.winner=moving==='w'?'b':'w';updateElo(game,game.winner);io.to(game.white).emit('game-over',{type:'timeout',winner:game.winner});io.to(game.black).emit('game-over',{type:'timeout',winner:game.winner});return;}
     game.moves.push(move);game.turn=moving==='w'?'b':'w';game.lastTick=now;
     socket.to(gameId).emit('game:move',move);
     io.to(gameId).emit('game:timer',{remaining:game.remaining,timeControl:game.timeControl,turn:game.turn});
@@ -188,6 +226,7 @@ io.on('connection',socket=>{
     if(!game||game.status!=='active'||(socket.user!==game.white&&socket.user!==game.black))return;
     if(winner!== 'w'&&winner!== 'b')return;
     game.status='checkmate';game.winner=winner;
+    updateElo(game,winner);
     saveDb();
     socket.to(gameId).emit('game-over',{type:'checkmate',winner});
   });

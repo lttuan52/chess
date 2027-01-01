@@ -39,6 +39,8 @@
           <button id="skinsWorkshopBtn">Skins Workshop</button>
           <button id="reviewBtn">Review</button>
           <button id="onlineBtn">Online <span id="onlineNotificationBadge" class="notification-badge" hidden>0</span></button>
+          <button id="drawBtn" hidden>Offer draw</button>
+          <button id="resignBtn" hidden>Resign</button>
           <select id="modeSelect" aria-label="Game mode">
             <option value="local">Two players</option>
             <option value="bot">Vs bot</option>
@@ -53,6 +55,13 @@
           </select>
           <button id="undoBtn" title="Undo move">↶ Undo</button>
           <button id="resetBtn" title="New game">New game</button>
+        </div>
+        <div id="onlineGameBar" class="online-game-bar" hidden>
+          <span id="onlineTimeControl">Rapid</span>
+          <strong id="onlineTimerWhite">10:00</strong>
+          <span>White</span>
+          <strong id="onlineTimerBlack">10:00</strong>
+          <span>Black</span>
         </div>
       </div>
 
@@ -155,10 +164,13 @@
         <div>
           <span class="online-profile-label">Playing as</span>
           <strong id="onlineProfileName">Guest</strong>
+          <span id="onlineProfileElo">Elo 1200</span>
         </div>
       </div>
       <p class="eyebrow">ONLINE PLAY</p>
       <h2>Players</h2>
+      <button id="findMatchBtn" class="find-match-button" type="button">Find Match</button>
+      <div id="matchStatus" class="auth-message"></div>
       <input id="playerSearch" class="player-search" type="search" placeholder="Search players by username" autocomplete="off">
       <div id="onlineStatus" class="auth-message">Players available on Chess Arcade</div>
       <h3>Notifications <span id="notificationCount" class="notification-count" hidden>0</span></h3>

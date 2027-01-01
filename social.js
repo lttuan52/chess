@@ -8,6 +8,7 @@
   const onlineBadge=document.getElementById('onlineNotificationBadge');
   const status=document.getElementById('onlineStatus');
   const profileName=document.getElementById('onlineProfileName');
+  const profileElo=document.getElementById('onlineProfileElo');
   const profileAvatar=document.querySelector('.online-profile-avatar');
   let socket=null;
   let startedGameId=null;
@@ -20,6 +21,7 @@
     const user=currentUser();
     const name=user?.name||'Guest';
     profileName.textContent=name;
+    profileElo.textContent=`Elo ${user?.elo||1200}`;
     profileAvatar.textContent=name=== 'Guest'?'?':name.slice(0,1).toUpperCase();
   }
   function updateBadge(count){
@@ -45,7 +47,7 @@
 
   function playerRow(name,state){
     const friend=state.friends.includes(name);
-    return `<div class="social-player"><strong>${escapeHtml(name)}</strong><div class="social-actions">
+    return `<div class="social-player"><div><strong>${escapeHtml(name)}</strong><small>Elo ${state.elo||1200}</small></div><div class="social-actions">
       <button type="button" data-challenge="${escapeHtml(name)}">Challenge</button>
       <button type="button" data-friend="${escapeHtml(name)}">${friend?'Unfriend':'Friend'}</button>
     </div></div>`;
@@ -82,7 +84,7 @@
       notificationsList.innerHTML+=`<div class="notification-row"><span><strong>${escapeHtml(challenge.from)}</strong> challenged you</span><div class="notification-actions"><button type="button" data-accept-challenge="${escapeHtml(challenge.id)}">Accept</button><button type="button" data-decline-challenge="${escapeHtml(challenge.id)}">Decline</button></div></div>`;
     }
     if(!notificationsList.innerHTML)notificationsList.innerHTML='<div class="empty-social">No notifications.</div>';
-    playersList.innerHTML=names.length?names.map(name=>playerRow(name,state)).join(''):'<div class="empty-social">No players found.</div>';
+    playersList.innerHTML=names.length?names.map(user=>playerRow(user.name,{...state,elo:user.elo})).join(''):'<div class="empty-social">No players found.</div>';
     friendsList.innerHTML=(state.friends||[]).length?(state.friends||[]).map(name=>`<div class="social-player"><strong>${escapeHtml(name)}</strong><div class="social-actions"><button type="button" data-challenge="${escapeHtml(name)}">Challenge</button></div></div>`).join(''):'<div class="empty-social">No friends yet.</div>';
   }
 
@@ -90,6 +92,8 @@
     if(!window.io||!chessToken())return;
     socket=io({auth:{token:chessToken()}});
     socket.on('notification',()=>{updateBadge((notificationCount.textContent?Number(notificationCount.textContent):0)+1);render();});
+    socket.on('match-found',data=>startGame(data.gameId,data.color,data.timeControl,data.opponent));
+    socket.on('elo-update',data=>{const user=currentUser();if(user){user.elo=data.elo;localStorage.setItem('chess-local-user',JSON.stringify(user));renderProfile();}});
     socket.on('challenge-response',data=>{
       if(data.accepted&&data.gameId){
         startGame(data.gameId,data.color||'w',data.timeControl||'rapid');
@@ -109,7 +113,7 @@
     socket.on('draw-declined',()=>status.textContent='Draw declined.');
   }
 
-  function startGame(gameId,color,timeControl){
+  function startGame(gameId,color,timeControl,opponent){
     if(startedGameId===gameId)return;
     startedGameId=gameId;
     currentGameId=gameId;currentColor=color;
@@ -117,7 +121,17 @@
     status.textContent='Challenge accepted. Starting game...';
     document.getElementById('onlinePanel').classList.remove('show');
     showOnlineControls(timeControl||'rapid');
-    window.dispatchEvent(new CustomEvent('chess-set-online',{detail:{gameId,color,timeControl}}));
+    showVersus(opponent||'Opponent',()=>window.dispatchEvent(new CustomEvent('chess-set-online',{detail:{gameId,color,timeControl}})));
+  }
+
+  function showVersus(opponent,callback){
+    const overlay=document.createElement('div');
+    overlay.className='versus-overlay';
+    const me=currentUser()?.name||'You';
+    overlay.innerHTML=`<div class="versus-card"><div class="versus-player"><strong>${escapeHtml(me)}</strong><span>YOU</span></div><div class="versus-vs">VS</div><div class="versus-player"><strong>${escapeHtml(opponent)}</strong><span>OPPONENT</span></div></div>`;
+    document.body.appendChild(overlay);
+    requestAnimationFrame(()=>overlay.classList.add('show'));
+    setTimeout(()=>{overlay.classList.remove('show');setTimeout(()=>{overlay.remove();callback();},250);},2200);
   }
 
   function showOnlineControls(timeControl){
@@ -169,6 +183,17 @@
   };
   document.getElementById('resignBtn').onclick=()=>{
     if(currentGameId&&confirm('Resign this game?'))chessApi('/api/games/resign',{method:'POST',body:JSON.stringify({gameId:currentGameId})});
+  };
+  document.getElementById('findMatchBtn').onclick=async()=>{
+    const button=document.getElementById('findMatchBtn');
+    const statusEl=document.getElementById('matchStatus');
+    if(button.dataset.waiting==='true'){
+      await chessApi('/api/matchmaking/cancel',{method:'POST'});button.dataset.waiting='false';button.textContent='Find Match';statusEl.textContent='Search cancelled.';return;
+    }
+    const control=prompt('Choose time control: bullet, blitz, or rapid','rapid')?.toLowerCase();
+    const result=await chessApi('/api/matchmaking/find',{method:'POST',body:JSON.stringify({timeControl:['bullet','blitz','rapid'].includes(control)?control:'rapid'})});
+    if(result.waiting){button.dataset.waiting='true';button.textContent='Cancel Match Search';statusEl.textContent='Searching for a player...';}
+    else if(result.matched)startGame(result.gameId,result.color,result.timeControl,result.opponent);
   };
   new MutationObserver(()=>{
     if(panel.classList.contains('show')){
