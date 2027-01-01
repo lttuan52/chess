@@ -161,7 +161,8 @@ app.post('/api/games/draw/respond',auth,(req,res)=>{
 app.post('/api/notifications/read',auth,(req,res)=>{db.notifications[req.user]=(db.notifications[req.user]||[]).map(item=>({...item,read:true}));saveDb();res.json({ok:true});});
 
 io.use((socket,next)=>{
-  const name=sessions.get(socket.handshake.auth.token);
+  const token=socket.handshake.auth.token||'';
+  const name=sessions.get(token)||db.sessions?.[sessionHash(token)]?.name;
   if(!name)return next(new Error('Authentication required'));
   socket.user=name;next();
 });
