@@ -13,20 +13,21 @@ const dataDir=path.join(root,'data');
 const dbFile=path.join(dataDir,'database.json');
 fs.mkdirSync(dataDir,{recursive:true});
 
-const emptyDb={users:{},friends:{},friendRequests:{},challenges:{},games:{},notifications:{}};
+const emptyDb={users:{},friends:{},friendRequests:{},challenges:{},games:{},notifications:{},sessions:{}};
 function loadDb(){try{return {...emptyDb,...JSON.parse(fs.readFileSync(dbFile,'utf8'))};}catch{return structuredClone(emptyDb);}}
 let db=loadDb();
 let writeChain=Promise.resolve();
 function saveDb(){writeChain=writeChain.then(()=>fs.promises.writeFile(dbFile,JSON.stringify(db,null,2)));return writeChain;}
 function hashPassword(password,salt){return crypto.pbkdf2Sync(password,salt,120000,32,'sha256').toString('hex');}
 function token(){return crypto.randomBytes(32).toString('hex');}
+function sessionHash(session){return crypto.createHash('sha256').update(session).digest('hex');}
 const sessions=new Map();
 
 app.use(express.json({limit:'100kb'}));
 function publicUser(name){return {name};}
 function auth(req,res,next){
   const session=(req.headers.authorization||'').replace(/^Bearer\s+/,'');
-  const name=sessions.get(session);
+  const name=sessions.get(session)||db.sessions?.[sessionHash(session)]?.name;
   if(!name)return res.status(401).json({error:'Sign in required.'});
   req.user=name;next();
 }
@@ -39,7 +40,8 @@ app.post('/api/auth/register',(req,res)=>{
   const salt=crypto.randomBytes(16).toString('hex');
   db.users[name]={name,salt,passwordHash:hashPassword(password,salt)};
   db.friends[name]=[];db.friendRequests[name]=[];db.challenges[name]=[];db.notifications[name]=[];
-  const session=token();sessions.set(session,name);saveDb();
+  const session=token();sessions.set(session,name);
+  db.sessions[sessionHash(session)]={name};saveDb();
   res.json({token:session,user:publicUser(name)});
 });
 
@@ -48,10 +50,15 @@ app.post('/api/auth/login',(req,res)=>{
   const password=String(req.body.password||'');
   const user=Object.values(db.users).find(item=>item.name.toLowerCase()===name.toLowerCase());
   if(!user||hashPassword(password,user.salt)!==user.passwordHash)return res.status(401).json({error:'Account not found or incorrect password.'});
-  const session=token();sessions.set(session,user.name);res.json({token:session,user:publicUser(user.name)});
+  const session=token();sessions.set(session,user.name);
+  db.sessions[sessionHash(session)]={name:user.name};saveDb();
+  res.json({token:session,user:publicUser(user.name)});
 });
 
-app.post('/api/auth/logout',auth,(req,res)=>{for(const [session,name] of sessions)if(name===req.user)sessions.delete(session);res.json({ok:true});});
+app.post('/api/auth/logout',auth,(req,res)=>{
+  const session=(req.headers.authorization||'').replace(/^Bearer\s+/,'');
+  sessions.delete(session);delete db.sessions[sessionHash(session)];saveDb();res.json({ok:true});
+});
 app.get('/api/me',auth,(req,res)=>res.json({user:publicUser(req.user)}));
 app.get('/api/users',auth,(req,res)=>{
   const query=String(req.query.q||'').toLowerCase();

@@ -25,7 +25,15 @@
   }
 
   async function social(){
-    try{return await chessApi('/api/social');}catch(error){status.textContent=error.message;return {friends:[],friendRequests:[],challenges:[],notifications:[]};}
+    try{return await chessApi('/api/social');}catch(error){
+      if(error.message==='Sign in required.'){
+        localStorage.removeItem('chess-server-token');
+        localStorage.removeItem('chess-local-user');
+        window.location.href='/login.html';
+      }
+      status.textContent=error.message;
+      return {friends:[],friendRequests:[],challenges:[],notifications:[]};
+    }
   }
 
   async function players(){
