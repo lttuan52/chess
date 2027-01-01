@@ -14,6 +14,7 @@
   let startedGameId=null;
   let currentGameId=null;
   let currentColor='w';
+  let chatUnread=0;
 
   function escapeHtml(value){const div=document.createElement('div');div.textContent=value;return div.innerHTML;}
   function currentUser(){return window.chessCurrentUser?.()||null;}
@@ -100,6 +101,8 @@
       }else render();
     });
     socket.on('game:move',move=>window.dispatchEvent(new CustomEvent('chess-remote-move',{detail:move.detail||move})));
+    socket.on('game:chat',data=>addChatMessage(data,false));
+    socket.on('game:chat-history',data=>{document.getElementById('chatMessages').innerHTML='';data.forEach(item=>addChatMessage(item,true));});
     socket.on('game:timer',data=>{
       showOnlineControls(data.timeControl||'rapid');
       window.dispatchEvent(new CustomEvent('chess-game-timer',{detail:data}));
@@ -121,6 +124,8 @@
     status.textContent='Challenge accepted. Starting game...';
     document.getElementById('onlinePanel').classList.remove('show');
     showOnlineControls(timeControl||'rapid');
+    document.getElementById('chatBtn').hidden=false;
+    document.body.classList.add('online-game');
     showVersus(opponent||'Opponent',()=>window.dispatchEvent(new CustomEvent('chess-set-online',{detail:{gameId,color,timeControl}})));
   }
 
@@ -132,6 +137,18 @@
     document.body.appendChild(overlay);
     requestAnimationFrame(()=>overlay.classList.add('show'));
     setTimeout(()=>{overlay.classList.remove('show');setTimeout(()=>{overlay.remove();callback();},250);},2200);
+  }
+
+  function addChatMessage(data,history){
+    const messages=document.getElementById('chatMessages');
+    const mine=data.from===currentUser()?.name;
+    const row=document.createElement('div');
+    row.className=`chat-message${mine?' mine':''}`;
+    row.innerHTML=`<strong>${escapeHtml(data.from)}</strong>${escapeHtml(data.text)}`;
+    messages.appendChild(row);messages.scrollTop=messages.scrollHeight;
+    if(!mine&&!history&&!document.getElementById('matchChat').classList.contains('show')){
+      chatUnread++;document.getElementById('chatBadge').textContent=chatUnread;document.getElementById('chatBadge').hidden=false;
+    }
   }
 
   function showOnlineControls(timeControl){
@@ -194,6 +211,20 @@
   };
   document.getElementById('resignBtn').onclick=()=>{
     if(currentGameId&&confirm('Resign this game?'))chessApi('/api/games/resign',{method:'POST',body:JSON.stringify({gameId:currentGameId})});
+  };
+  document.getElementById('chatBtn').onclick=()=>{
+    const chat=document.getElementById('matchChat');
+    chat.classList.add('show');chat.setAttribute('aria-hidden','false');
+    chatUnread=0;document.getElementById('chatBadge').hidden=true;
+  };
+  document.getElementById('chatClose').onclick=()=>{const chat=document.getElementById('matchChat');chat.classList.remove('show');chat.setAttribute('aria-hidden','true');};
+  document.getElementById('chatForm').onsubmit=event=>{
+    event.preventDefault();
+    const input=document.getElementById('chatInput');
+    const text=input.value.trim();if(!text||!currentGameId)return;
+    const message={from:currentUser()?.name||'You',text};
+    socket?.emit('game:chat',currentGameId,text);
+    addChatMessage(message,true);input.value='';
   };
   document.getElementById('findMatchBtn').onclick=async()=>{
     const button=document.getElementById('findMatchBtn');

@@ -46,7 +46,7 @@ function updateElo(game,winner){
 }
 function createGame(white,black,timeControl){
   const gameId=token(),ms={bullet:60000,blitz:180000,rapid:600000}[timeControl];
-  db.games[gameId]={id:gameId,white,black,moves:[],timeControl,remaining:{w:ms,b:ms},turn:'w',lastTick:Date.now(),status:'active'};
+  db.games[gameId]={id:gameId,white,black,moves:[],chat:[],timeControl,remaining:{w:ms,b:ms},turn:'w',lastTick:Date.now(),status:'active'};
   saveDb();return gameId;
 }
 function auth(req,res,next){
@@ -223,6 +223,16 @@ io.on('connection',socket=>{
     const game=db.games[gameId];if(!game)return;
     socket.join(gameId);
     socket.emit('game:timer',{remaining:game.remaining,timeControl:game.timeControl,turn:game.turn});
+    socket.emit('game:chat-history',game.chat||[]);
+  });
+  socket.on('game:chat',(gameId,text)=>{
+    const game=db.games[gameId];
+    const message=String(text||'').trim().slice(0,180);
+    if(!game||!message||(socket.user!==game.white&&socket.user!==game.black))return;
+    game.chat=game.chat||[];
+    const chat={from:socket.user,text:message,createdAt:Date.now()};
+    game.chat.push(chat);if(game.chat.length>100)game.chat.shift();
+    saveDb();socket.to(gameId).emit('game:chat',chat);
   });
   socket.on('game:move',(gameId,move)=>{
     const game=db.games[gameId];if(!game||game.status!=='active')return;

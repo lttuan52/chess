@@ -1135,6 +1135,8 @@ window.addEventListener('chess-set-local',()=>{
   document.getElementById('drawBtn').hidden=true;
   document.getElementById('resignBtn').hidden=true;
   document.getElementById('onlineGameBar').hidden=true;
+  document.getElementById('chatBtn').hidden=true;
+  document.getElementById('matchChat').classList.remove('show');
   document.body.classList.remove('online-game');
 });
 window.addEventListener('chess-remote-move',e=>{
