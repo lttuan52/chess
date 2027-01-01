@@ -170,6 +170,9 @@ button { border:0; cursor:pointer; font:700 12px "DM Sans",sans-serif; }
 .local-auth-form label { color:#65717d; font-size:12px; font-weight:800; }
 .local-auth-form input { border:1px solid #d5cebf; border-radius:9px; padding:12px; font:600 14px "DM Sans",sans-serif; }
 .local-auth-form button { background:var(--orange); color:white; border-radius:9px; padding:12px; font-weight:800; }
+.login-page { display:grid; place-items:center; min-height:100vh; padding:20px; background:radial-gradient(circle at 25% 15%,#f3f0e7 0,#dfe4e4 48%,#cad5d8 100%); }
+.login-card { width:min(420px,92vw); background:var(--cream); border-radius:18px; padding:32px; box-shadow:0 24px 70px #17202e55; }
+.login-card h1 { margin:5px 0 20px; font:600 34px "Oswald",sans-serif; }
 .auth-divider { display:flex; align-items:center; gap:10px; margin:14px 0; color:#87919a; font-size:12px; }
 .auth-divider::before,.auth-divider::after { content:""; height:1px; background:#d5cebf; flex:1; }
 .google-disabled { display:block; text-align:center; color:#65717d; font-size:13px; }

@@ -101,5 +101,5 @@
   });
   new MutationObserver(()=>{if(panel.classList.contains('show'))render();}).observe(panel,{attributes:true,attributeFilter:['class']});
   renderProfile();
-  if(chessToken()){connectSocket();render();}
+  if(window.chessToken?.()){connectSocket();render();}
 })();

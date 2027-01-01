@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Chess Arcade Account</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <p class="eyebrow">CHECKMATE ARCADE</p>
+    <h1>Account</h1>
+    <form id="accountForm" class="local-auth-form">
+      <input id="accountName" name="username" placeholder="Username" autocomplete="username" minlength="1" maxlength="20" required>
+      <input id="accountPassword" name="password" type="password" placeholder="Password" autocomplete="current-password" minlength="1" required>
+      <button id="createAccount" type="submit">Create account</button>
+      <button id="loginAccount" type="button">Login</button>
+    </form>
+    <p id="accountMessage" class="auth-message" aria-live="polite"></p>
+  </main>
+  <script src="login.js"></script>
+</body>
+</html>
