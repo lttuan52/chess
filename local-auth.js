@@ -17,7 +17,13 @@
 
   document.getElementById('authClose').onclick=()=>authModal.classList.remove('show');
   document.getElementById('onlineClose').onclick=()=>onlinePanel.classList.remove('show');
-  onlineButton.onclick=()=>{if(token())onlinePanel.classList.add('show');else window.location.href='/login.html';};
+  onlineButton.onclick=()=>{
+    if(token())onlinePanel.classList.add('show');
+    else{
+      const loginUrl=location.hostname.endsWith('github.io')?`${location.origin}/chess/login.html`:'/login.html';
+      window.location.href=loginUrl;
+    }
+  };
   function renderUser(user){
     signedInUser.innerHTML=`<div class="player-row"><strong>${escapeHtml(user.name)}</strong><button id="localSignOut" type="button">Sign out</button></div>`;
     document.getElementById('localSignOut').onclick=async()=>{

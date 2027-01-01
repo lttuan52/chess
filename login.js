@@ -4,6 +4,9 @@
   const passwordInput=document.getElementById('accountPassword');
   const message=document.getElementById('accountMessage');
   const loginButton=document.getElementById('loginAccount');
+  if(location.hostname.endsWith('github.io')){
+    message.textContent='This GitHub Pages page cannot create server accounts. Open the deployed Node server URL.';
+  }
 
   async function request(path,body){
     const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
